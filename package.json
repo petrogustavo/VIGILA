@@ -1,0 +1,13 @@
+{
+  "name": "secop-veeduria-cf",
+  "version": "0.1.0",
+  "description": "Contratación Pública Fácil — versión Cloudflare Pages (frontend estático + Pages Functions).",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler pages dev public",
+    "deploy": "wrangler pages deploy public --project-name secop-veeduria"
+  },
+  "devDependencies": {
+    "wrangler": "^3"
+  }
+}
