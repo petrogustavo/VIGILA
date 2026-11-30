@@ -285,7 +285,7 @@ function viewHome() {
     </section>
 
     <section class="home-tools" aria-label="Herramientas de investigación">
-      <a class="tool-card" href="#/buscar">
+      <a class="tool-card" href="#/datos">
         <span class="tool-icon" aria-hidden="true">⌕</span>
         <h3>Explorar procesos</h3>
         <p>Encuentra procesos de contratación por palabra clave, entidad, ubicación, modalidad o valor.</p>
@@ -946,6 +946,7 @@ const DATA_CATALOG = [
   { key:'secop1_paa', label:'SECOP I · Plan Anual de Adquisiciones', group:'Planeación', desc:'Encabezados de planes anuales de SECOP I.' },
   { key:'tvec_ordenes', label:'TVEC · Órdenes de compra consolidadas', group:'TVEC', desc:'Compras por acuerdos marco en la Tienda Virtual del Estado.' },
   { key:'tvec_items', label:'TVEC · Ítems de órdenes de compra', group:'TVEC', desc:'Detalle de ítems relacionados con órdenes de compra.' },
+  { key:'secop2_cdps', label:'SECOP II · Solicitudes de CDP', group:'SECOP II', desc:'Solicitudes de certificados de disponibilidad presupuestal.' },
   { key:'integrado', label:'SECOP integrado · Procesos con contrato', group:'Integrado', desc:'Procesos SECOP I y II que finalizaron con contrato.' }
 ];
 
