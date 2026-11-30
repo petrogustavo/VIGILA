@@ -454,3 +454,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 @media (prefers-reduced-motion: reduce) {
   .skeleton-line { animation: none; background: var(--paper-soft); }
 }
+
+
+/* Interruptor persistente para elegir el tipo de indicador de carga */
+.skeleton-toggle { display:inline-flex; align-items:center; gap:8px; padding:8px 10px; border:1px solid var(--line); border-radius:999px; background:var(--paper); color:var(--ink); font:inherit; font-size:12px; cursor:pointer; white-space:nowrap; }
+.switch-track { width:30px; height:17px; display:inline-flex; align-items:center; padding:2px; border-radius:99px; background:var(--muted); transition:background .18s ease; }
+.switch-thumb { width:13px; height:13px; border-radius:50%; background:#fff; transform:translateX(0); transition:transform .18s ease; }
+.skeleton-toggle.is-on .switch-track { background:var(--accent); }
+.skeleton-toggle.is-on .switch-thumb { transform:translateX(13px); }
+.skeleton-toggle:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.simple-loading { min-height:116px; display:flex; align-items:center; justify-content:center; gap:11px; color:var(--muted); font-size:13px; }
+.simple-loading-spinner { width:17px; height:17px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:simple-spin .7s linear infinite; }
+@keyframes simple-spin { to { transform:rotate(360deg); } }
+@media(max-width:760px) { .skeleton-toggle-label { display:none; } .skeleton-toggle { padding:8px; } }
+@media(prefers-reduced-motion:reduce) { .simple-loading-spinner { animation:none; border-top-color:var(--line); } .switch-track,.switch-thumb { transition:none; } }
