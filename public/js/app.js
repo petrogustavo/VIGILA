@@ -418,13 +418,6 @@ function renderEntityRow(row) {
   </a>`;
 }
 
-function renderContractorDirectoryRow(row) {
-  return `<a class="compact-row directory-row" href="#/contratista?q=${encodeURIComponent(row.contratista)}">
-    <div class="compact-row-main"><h3>${esc(row.contratista)}</h3><p>${row.nit ? 'NIT ' + esc(row.nit) : 'Proveedor registrado en SECOP II'}</p></div>
-    <div class="compact-row-side"><strong>${Number(row.contratos || 0).toLocaleString('es-CO')}</strong><span>contratos publicados</span><span class="compact-open">Consultar ↗</span></div>
-  </a>`;
-}
-
 function renderContractRow(c) {
   return renderProcessRow({
     idProceso: c.idProceso, objeto: c.objeto, entidad: c.entidad,
