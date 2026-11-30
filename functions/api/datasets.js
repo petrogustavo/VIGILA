@@ -3,6 +3,7 @@ import { json } from "../../src/domain.js";
 
 const HOST = "https://www.datos.gov.co";
 const schemaCache = new Map();
+const rowsCache = new Map();
 
 async function schemaFor(id, appToken) {
   if (schemaCache.has(id)) return schemaCache.get(id);
@@ -32,6 +33,7 @@ async function requestRows(id, params, appToken) {
 export async function onRequestGet({ request, env }) {
   const params = new URL(request.url).searchParams;
   const key = params.get("dataset") || "";
+  if (!key) return json({ conjuntos: Object.entries(OPEN_DATASETS).map(([datasetKey, value]) => ({ key: datasetKey, ...value })) });
   const definition = getDataset(key);
   if (!definition) return json({ error: "Conjunto de datos no reconocido.", conjuntos: Object.keys(OPEN_DATASETS) }, 400);
   const page = Math.max(1, Math.min(10000, Number.parseInt(params.get("page") || "1", 10) || 1));
@@ -41,7 +43,13 @@ export async function onRequestGet({ request, env }) {
     const fields = await schemaFor(definition.id, env.SOCRATA_APP_TOKEN);
     const query = { "$limit": pageSize, "$offset": (page - 1) * pageSize, "$order": ":id DESC" };
     if (q) query["$q"] = q;
-    const rows = await requestRows(definition.id, query, env.SOCRATA_APP_TOKEN);
+    const cacheKey = `${definition.id}:${JSON.stringify(query)}`;
+    let rows = rowsCache.get(cacheKey);
+    if (!rows) {
+      rows = await requestRows(definition.id, query, env.SOCRATA_APP_TOKEN);
+      rowsCache.set(cacheKey, rows);
+      if (rowsCache.size > 100) rowsCache.delete(rowsCache.keys().next().value);
+    }
     return json({
       conjunto: { key, id: definition.id, label: definition.label, group: definition.group, description: definition.description, official: definition.official },
       pagina: page, tamanoPagina: pageSize, resultados: rows, campos: fields,
