@@ -193,10 +193,11 @@ function render() {
   const { route, params } = parseHash();
   if (route === '/' ) return viewHome();
   if (route === '/buscar') return viewBuscar(params);
+  if (route === '/datos') return viewDatos(params);
   if (route.startsWith('/proceso/')) return viewProceso(decodeURIComponent(route.split('/proceso/')[1]));
   if (route === '/contratista') return viewContratista(params);
   if (route === '/entidad') return viewEntidad(params);
-  if (route === '/alertas') return viewAlertas();
+  if (route === '/alertas' || route === '/vigilancias') return viewAlertas();
   if (route === '/comparar') return viewComparar();
   if (route === '/acerca') return viewAcerca();
   app.innerHTML = `<div class="error-box">Página no encontrada.</div>`;
@@ -591,7 +592,7 @@ async function viewProceso(id) {
     window.addEventListener('afterprint', () => { document.title = previousTitle; }, { once: true });
   });
 
-  document.getElementById('btn-analizar').addEventListener('click', async (e) => {
+  initVeeduriaPanel(proceso);\n\n  document.getElementById('btn-analizar').addEventListener('click', async (e) => {
     e.target.disabled = true;
     e.target.textContent = 'Analizando…';
     const box = document.getElementById('analisis-resultado');
@@ -891,6 +892,107 @@ async function viewComparar() {
   }));
 }
 
+
+
+const DATA_CATALOG = [
+  { key:'secop2_procesos', label:'SECOP II · Procesos de contratación', group:'SECOP II', desc:'Procesos en desarrollo, adjudicados y publicados.' },
+  { key:'secop2_contratos', label:'SECOP II · Contratos electrónicos', group:'SECOP II', desc:'Contratos electrónicos y datos de ejecución publicados.' },
+  { key:'secop2_adiciones', label:'SECOP II · Adiciones', group:'SECOP II', desc:'Registros de adiciones contractuales.' },
+  { key:'secop2_contactos', label:'SECOP II · Contactos de entidades y proveedores', group:'SECOP II', desc:'Contactos y membresías publicados.' },
+  { key:'secop1_procesos', label:'SECOP I · Procesos de compra pública', group:'SECOP I', desc:'Procesos registrados en SECOP I.' },
+  { key:'secop1_historico', label:'SECOP I · Procesos históricos', group:'SECOP I', desc:'Registros históricos de SECOP I.' },
+  { key:'integrado', label:'SECOP integrado · Procesos con contrato', group:'Integrado', desc:'Procesos SECOP I y II que finalizaron con contrato.' }
+];
+
+function viewDatos(params) {
+  const dataset = params.get('dataset') || 'secop2_procesos';
+  const q = params.get('q') || '';
+  const page = Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1);
+  const mode = params.get('mode') || 'pages';
+  const known = DATA_CATALOG.some(item => item.key === dataset) ? dataset : 'secop2_procesos';
+  app.innerHTML = `
+    <section class="data-heading">
+      <div><span class="section-kicker">Consulta pública · Datos abiertos oficiales</span><h1>Explora la contratación del Estado.</h1><p>Busca registros originales de SECOP I, SECOP II y conjuntos integrados. Filtra, revisa campos y abre la fuente oficial.</p></div>
+      <a class="btn-link" href="https://www.colombiacompra.gov.co/transparencia/datos-abiertos/conjuntos-de-datos-abiertos" target="_blank" rel="noopener">Catálogo oficial ↗</a>
+    </section>
+    <section class="data-search-panel">
+      <form id="data-search-form" class="data-search-form">
+        <label for="dataset-select">Conjunto de datos</label>
+        <select id="dataset-select" name="dataset">
+          ${DATA_CATALOG.map(item => `<option value="${item.key}" ${item.key===known?'selected':''}>${esc(item.label)}</option>`).join('')}
+        </select>
+        <label for="dataset-query">Buscar en los registros</label>
+        <div class="search-box"><input id="dataset-query" name="q" value="${esc(q)}" placeholder="Palabras clave, entidad, objeto, referencia…" /><button type="submit">Consultar</button></div>
+      </form>
+      <div class="data-mode-row"><span class="meta">Navegación</span><div class="segmented"><button type="button" data-data-mode="pages" class="${mode==='pages'?'is-active':''}">Por páginas</button><button type="button" data-data-mode="infinite" class="${mode==='infinite'?'is-active':''}">Scroll continuo</button></div></div>
+    </section>
+    <section class="data-results-head"><div><span class="section-kicker">Fuente original</span><h2 id="dataset-title">${esc(DATA_CATALOG.find(x=>x.key===known).label)}</h2><p id="dataset-description">${esc(DATA_CATALOG.find(x=>x.key===known).desc)}</p></div><span class="badge info">Datos.gov.co</span></section>
+    <div id="dataset-results">${loadingMarkup('cards',4,'Consultando conjunto de datos')}</div>
+  `;
+  document.getElementById('data-search-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const fd = new FormData(event.currentTarget);
+    const next = new URLSearchParams({ dataset: fd.get('dataset'), mode, page:'1' });
+    if (fd.get('q')) next.set('q', fd.get('q'));
+    location.hash = '#/datos?' + next.toString();
+  });
+  document.querySelectorAll('[data-data-mode]').forEach(button => button.addEventListener('click', () => {
+    const next = new URLSearchParams({ dataset:known, mode:button.dataset.dataMode, page:'1' });
+    if (q) next.set('q',q);
+    location.hash = '#/datos?' + next.toString();
+  }));
+  loadPage(page, mode === 'infinite');
+
+  async function loadPage(pageNumber, append = false) {
+    const box = document.getElementById('dataset-results');
+    if (!append) showSkeleton(box,'cards',4,'Consultando registros originales');
+    try {
+      const qs = new URLSearchParams({ dataset:known, page:String(pageNumber), pageSize:'30' });
+      if (q) qs.set('q',q);
+      const data = await api('/api/datasets?' + qs.toString());
+      if (!append) box.innerHTML = '';
+      const rows = data.resultados || [];
+      if (!rows.length && !append) {
+        box.innerHTML = '<div class="empty-state"><h2>No encontramos registros.</h2><p>Prueba otra palabra o consulta otro conjunto.</p></div>';
+        return;
+      }
+      const html = rows.map((record,index) => {
+        const entries = Object.entries(record);
+        const preview = entries.slice(0,7);
+        const rest = entries.slice(7);
+        return `<article class="data-record"><div class="data-record-top"><span class="section-kicker">Registro ${(pageNumber-1)*30+index+1}</span><span class="data-row-id">${esc(record.id || record.numero_de_proceso || record.id_del_proceso || 'Registro público')}</span></div><div class="data-record-grid">${preview.map(([key,value])=>`<div><span class="label">${esc(key.replaceAll('_',' '))}</span><span class="value">${esc(formatDataValue(value))}</span></div>`).join('')}</div>${rest.length?`<details class="data-all-fields"><summary>Ver todos los campos (${entries.length})</summary><div class="data-record-grid">${rest.map(([key,value])=>`<div><span class="label">${esc(key.replaceAll('_',' '))}</span><span class="value">${esc(formatDataValue(value))}</span></div>`).join('')}</div></details>`:''}<details class="data-raw"><summary>Ver registro original (JSON)</summary><pre>${esc(JSON.stringify(record,null,2))}</pre></details></article>`;
+      }).join('');
+      box.insertAdjacentHTML('beforeend',html);
+      const foot = document.createElement('div');
+      foot.className='data-pagination';
+      foot.innerHTML = `<span class="meta">Página ${pageNumber} · ${rows.length} registros en esta consulta · ${esc(data.conjunto.label)}</span><div class="pagination">${mode==='pages'?`${pageNumber>1?'<button class="btn-secondary" data-page-prev>← Anterior</button>':''}${data.hayMas?'<button class="btn-secondary" data-page-next>Siguiente →</button>':''}`:'<button class="btn-secondary" data-load-more>Cargar más registros ↓</button>'}</div><p class="source-note">${esc(data.nota)} <a href="${esc(data.conjunto.official)}" target="_blank" rel="noopener">Abrir conjunto oficial ↗</a> · Consulta: ${fmtFecha(data.consultadoEn)}</p>`;
+      box.appendChild(foot);
+      foot.querySelector('[data-page-prev]')?.addEventListener('click',()=>goto(pageNumber-1));
+      foot.querySelector('[data-page-next]')?.addEventListener('click',()=>goto(pageNumber+1));
+      foot.querySelector('[data-load-more]')?.addEventListener('click',()=>{foot.remove();loadPage(pageNumber+1,true);});
+      if (mode==='infinite' && data.hayMas) {
+        const button=foot.querySelector('[data-load-more]');
+        if (button && 'IntersectionObserver' in window) {
+          const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();button.click();}},{rootMargin:'240px'});
+          observer.observe(button);
+        }
+      }
+      if (window.lucide) window.lucide.createIcons();
+    } catch(error) {
+      box.innerHTML = `<div class="error-box">${esc(error.message)}</div>`;
+    }
+  }
+  function goto(nextPage) {
+    const next = new URLSearchParams({dataset:known,mode,page:String(nextPage)});
+    if(q) next.set('q',q);
+    location.hash='#/datos?'+next.toString();
+  }
+}
+function formatDataValue(value) {
+  if (value === null || value === undefined || value === '') return 'Sin dato';
+  if (typeof value === 'object') return JSON.stringify(value);
+  return String(value);
+}
 
 function viewAcerca() {
   app.innerHTML = `
