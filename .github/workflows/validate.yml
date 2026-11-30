@@ -27,5 +27,8 @@ jobs:
           ! grep -q 'skeleton-toggle' public/index.html
           grep -q 'id="theme-toggle" type="button" role="switch"' public/index.html
           grep -q 'skeleton-loading' public/js/app.js
-          grep -q 'cdn.tailwindcss.com' public/index.html
+          ! grep -q 'cdn.tailwindcss.com' public/index.html
+          ! grep -q 'fonts.googleapis.com' public/index.html
+          ! grep -q 'iconObserver' public/js/app.js
+          grep -q 'MAX_DOM_RECORDS' public/js/app.js
           grep -q 'lucide@0.468.0' public/index.html
