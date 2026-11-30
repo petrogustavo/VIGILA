@@ -46,7 +46,7 @@ Nunca escribas estas claves en el código ni las subas al repositorio.
 
 El comparador y el radar guardan sus selecciones en el almacenamiento local del navegador. No requieren cuenta, pero tampoco se sincronizan entre dispositivos. El radar solo revisa cambios cuando el usuario pulsa «Revisar cambios»; no ejecuta tareas en segundo plano ni envía notificaciones externas.
 
-El panel territorial resume los departamentos presentes en la muestra consultada. No es un mapa geográfico: el dataset consultado no entrega coordenadas geográficas fiables para dibujar ubicaciones de procesos.
+El panel territorial resume los departamentos presentes en la muestra consultada. No es un mapa geográfico: el dataset consultado no entrega coordenadas geográficas fiables para dibujar ubicaciones de procesos. La interfaz usa animaciones sutiles y respeta `prefers-reduced-motion`.
 
 VIGILA no califica automáticamente un proceso como irregular. Los cambios y patrones son señales para revisión ciudadana, no conclusiones ni pruebas de conducta indebida. Verifica siempre los documentos originales en SECOP.
 
