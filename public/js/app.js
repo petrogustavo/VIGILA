@@ -1009,9 +1009,27 @@ function viewDatos(params) {
         const entries = Object.entries(record);
         const preview = entries.slice(0,7);
         const rest = entries.slice(7);
-        return `<article class="data-record"><div class="data-record-top"><span class="section-kicker">Registro ${(pageNumber-1)*20+index+1}</span><span class="data-row-id">${esc(record.id || record.numero_de_proceso || record.id_del_proceso || 'Registro público')}</span></div><div class="data-record-grid">${preview.map(([key,value])=>`<div><span class="label">${esc(key.replaceAll('_',' '))}</span><span class="value">${esc(formatDataValue(value))}</span></div>`).join('')}</div>${rest.length?`<details class="data-all-fields"><summary>Ver todos los campos (${entries.length})</summary><div class="data-record-grid">${rest.map(([key,value])=>`<div><span class="label">${esc(key.replaceAll('_',' '))}</span><span class="value">${esc(formatDataValue(value))}</span></div>`).join('')}</div></details>`:''}<details class="data-raw"><summary>Ver registro original (JSON)</summary><pre>${esc(JSON.stringify(record,null,2))}</pre></details></article>`;
+        return `<article class="data-record"><div class="data-record-top"><span class="section-kicker">Registro ${(pageNumber-1)*20+index+1}</span><span class="data-row-id">${esc(record.id || record.numero_de_proceso || record.id_del_proceso || 'Registro público')}</span></div><div class="data-record-grid">${preview.map(([key,value])=>`<div><span class="label">${esc(key.replaceAll('_',' '))}</span><span class="value">${esc(formatDataValue(value))}</span></div>`).join('')}</div>${rest.length?`<details class="data-all-fields" data-lazy-fields><summary>Ver todos los campos (${entries.length})</summary><div class="data-record-grid"></div></details>`:''}<details class="data-raw" data-lazy-json><summary>Ver registro original (JSON)</summary><pre></pre></details></article>`;
       }).join('');
       box.insertAdjacentHTML('beforeend',html);
+      const newCards = box.querySelectorAll('.data-record:not([data-lazy-bound])');
+      newCards.forEach((card, cardIndex) => {
+        card.dataset.lazyBound = 'true';
+        const record = rows[cardIndex];
+        const fields = card.querySelector('[data-lazy-fields]');
+        if (fields) fields.addEventListener('toggle', () => {
+          if (!fields.open || fields.dataset.loaded) return;
+          const grid = fields.querySelector('.data-record-grid');
+          grid.innerHTML = Object.entries(record).slice(7).map(([key,value]) => `<div><span class="label">${esc(key.replaceAll('_',' '))}</span><span class="value">${esc(formatDataValue(value))}</span></div>`).join('');
+          fields.dataset.loaded = 'true';
+        });
+        const raw = card.querySelector('[data-lazy-json]');
+        if (raw) raw.addEventListener('toggle', () => {
+          if (!raw.open || raw.dataset.loaded) return;
+          raw.querySelector('pre').textContent = JSON.stringify(record, null, 2);
+          raw.dataset.loaded = 'true';
+        });
+      });
       const foot = document.createElement('div');
       foot.className='data-pagination';
       const capped = mode === 'infinite' && (loadedCount >= MAX_DOM_RECORDS || !data.hayMas);
