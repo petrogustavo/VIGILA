@@ -264,19 +264,19 @@ function viewHome() {
 
     <section class="home-tools" aria-label="Herramientas de investigación">
       <a class="tool-card" href="#/datos">
-        <span class="tool-icon" aria-hidden="true">⌕</span>
+        <span class="tool-icon" aria-hidden="true"><i data-lucide="search"></i></span>
         <h3>Explorar procesos</h3>
         <p>Encuentra procesos de contratación por palabra clave, entidad, ubicación, modalidad o valor.</p>
         <span class="tool-arrow">Abrir buscador ↗</span>
       </a>
       <a class="tool-card" href="#/entidad">
-        <span class="tool-icon" aria-hidden="true">▦</span>
+        <span class="tool-icon" aria-hidden="true"><i data-lucide="landmark"></i></span>
         <h3>Consultar entidades</h3>
         <p>Revisa la actividad contractual de una entidad pública y conoce sus procesos publicados.</p>
         <span class="tool-arrow">Ver entidades ↗</span>
       </a>
       <a class="tool-card" href="#/contratista">
-        <span class="tool-icon" aria-hidden="true">◎</span>
+        <span class="tool-icon" aria-hidden="true"><i data-lucide="building-2"></i></span>
         <h3>Consultar contratistas</h3>
         <p>Explora contratos asociados a un proveedor y las entidades con las que ha contratado.</p>
         <span class="tool-arrow">Ver contratistas ↗</span>
@@ -292,9 +292,9 @@ function viewHome() {
       <p class="insight-footnote">La muestra refleja solo los registros devueltos por esta consulta. No representa el total de la contratación pública colombiana.</p>
     </section>
     <section class="feature-strip">
-      <a href="#/comparar" class="feature-link"><span class="feature-symbol">⇄</span><span><strong>Compara procesos</strong><small>Contrasta valores, entidades y modalidades.</small></span><b>↗</b></a>
-      <a href="#/alertas" class="feature-link"><span class="feature-symbol">◎</span><span><strong>Activa tu radar</strong><small>Guarda procesos y revisa cambios publicados.</small></span><b>↗</b></a>
-      <a href="#/acerca" class="feature-link"><span class="feature-symbol">✳</span><span><strong>Investiga con contexto</strong><small>Conoce las fuentes y los límites de los datos.</small></span><b>↗</b></a>
+      <a href="#/comparar" class="feature-link"><span class="feature-symbol"><i data-lucide="scale"></i></span><span><strong>Compara procesos</strong><small>Contrasta valores, entidades y modalidades.</small></span><b>↗</b></a>
+      <a href="#/alertas" class="feature-link"><span class="feature-symbol"><i data-lucide="radar"></i></span><span><strong>Activa tu radar</strong><small>Guarda procesos y revisa cambios publicados.</small></span><b>↗</b></a>
+      <a href="#/acerca" class="feature-link"><span class="feature-symbol"><i data-lucide="book-open-check"></i></span><span><strong>Investiga con contexto</strong><small>Conoce las fuentes y los límites de los datos.</small></span><b>↗</b></a>
     </section>
     <section class="section" style="margin-top:18px;">
       <span class="section-kicker">Transparencia ante todo</span>
@@ -306,6 +306,7 @@ function viewHome() {
       </div>
     </section>
   `;
+  if (window.lucide) window.lucide.createIcons();
   document.getElementById('home-search').addEventListener('submit', (e) => {
     e.preventDefault();
     const q = new FormData(e.target).get('q');
