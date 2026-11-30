@@ -958,7 +958,7 @@ function viewDatos(params) {
   const known = DATA_CATALOG.some(item => item.key === dataset) ? dataset : 'secop2_procesos';
   app.innerHTML = `
     <section class="data-heading">
-      <div><span class="section-kicker">Consulta pública · Datos abiertos oficiales</span><h1>Explora la contratación del Estado.</h1><p>Busca registros originales de SECOP I, SECOP II y conjuntos integrados. Filtra, revisa campos y abre la fuente oficial.</p></div>
+      <div><span class="section-kicker"><i data-lucide="database" class="inline-icon"></i> Consulta pública · Datos abiertos oficiales</span><h1>Explora la contratación del Estado.</h1><p>Busca registros originales de SECOP I, SECOP II y conjuntos integrados. Filtra, revisa campos y abre la fuente oficial.</p></div>
       <a class="btn-link" href="https://www.colombiacompra.gov.co/transparencia/datos-abiertos/conjuntos-de-datos-abiertos" target="_blank" rel="noopener">Catálogo oficial ↗</a>
     </section>
     <section class="data-search-panel">
@@ -975,6 +975,7 @@ function viewDatos(params) {
     <section class="data-results-head"><div><span class="section-kicker">Fuente original</span><h2 id="dataset-title">${esc(DATA_CATALOG.find(x=>x.key===known).label)}</h2><p id="dataset-description">${esc(DATA_CATALOG.find(x=>x.key===known).desc)}</p></div><span class="badge info">Datos.gov.co</span></section>
     <div id="dataset-results">${loadingMarkup('cards',4,'Consultando conjunto de datos')}</div>
   `;
+  if (window.lucide) window.lucide.createIcons();
   document.getElementById('data-search-form').addEventListener('submit', event => {
     event.preventDefault();
     const fd = new FormData(event.currentTarget);
