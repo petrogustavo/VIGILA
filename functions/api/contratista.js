@@ -8,6 +8,8 @@ export async function onRequestGet({ request, env }) {
   const appToken = env.SOCRATA_APP_TOKEN;
   const q = params.get('q')?.trim();
   if (!q) return json({ error: 'Falta el parámetro q (nombre o NIT del contratista)' }, 400);
+  const page = Math.max(1, Number.parseInt(params.get("page") || "1", 10) || 1);
+  const pageSize = Math.min(50, Math.max(10, Number.parseInt(params.get("pageSize") || "20", 10) || 20));
 
   try {
     if (!getFieldMap('contratos')) await warmUpFieldMap('contratos', appToken);
@@ -21,7 +23,7 @@ export async function onRequestGet({ request, env }) {
 
     const rows = await query(
       'contratos',
-      { $where: where, $limit: '200', $order: map.fechaFirma ? `${map.fechaFirma} DESC` : ':id DESC' },
+      { $where: where, $limit: String(pageSize), $offset: String((page - 1) * pageSize), $order: map.fechaFirma ? `${map.fechaFirma} DESC` : ':id DESC' },
       { cacheTtlMs: 60_000, appToken }
     );
     const contratos = rows.map(toSimpleContrato);
@@ -36,10 +38,11 @@ export async function onRequestGet({ request, env }) {
     return json({
       consulta: q,
       totalContratosEncontrados: contratos.length,
+      pagina: page, tamanoPagina: pageSize, hayMas: contratos.length === pageSize,
       valorAcumulado: totalValor,
       entidades: Object.entries(porEntidad).sort((a, b) => b[1] - a[1]).map(([entidad, numContratos]) => ({ entidad, numContratos })),
-      contratos: contratos.slice(0, 50),
-      nota: contratos.length === 200 ? 'Se limitó a 200 contratos más recientes; puede haber más en la fuente oficial.' : null,
+      contratos,
+      nota: null,
       fuente: 'SECOP II - Contratos Electrónicos, datos.gov.co (dataset jbjy-vk9h)',
     });
   } catch (err) {
