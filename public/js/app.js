@@ -27,6 +27,91 @@ function esc(str) {
   return String(str ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+
+const STORAGE_KEYS = { tracked: 'vigila-tracked-v1', compare: 'vigila-compare-v1' };
+
+function readStore(key, fallback = []) {
+  try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; } catch (_) { return fallback; }
+}
+function writeStore(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (_) { return false; }
+}
+function processSnapshot(p) {
+  return {
+    estado: p.estado || null,
+    valorEstimado: p.valorEstimado || null,
+    valorAdjudicado: p.valorAdjudicado || null,
+    proveedor: p.proveedorAdjudicado || null,
+    nitProveedor: p.nitProveedorAdjudicado || null,
+    fechaAdjudicacion: p.fechaAdjudicacion || null,
+    modalidad: p.modalidad || null,
+  };
+}
+function saveTracked(p) {
+  if (!p?.idProceso) return false;
+  const list = readStore(STORAGE_KEYS.tracked);
+  const item = {
+    id: String(p.idProceso),
+    objeto: p.objeto || 'Proceso sin nombre',
+    entidad: p.entidad || 'Entidad no disponible',
+    urlProceso: p.urlProceso || null,
+    snapshot: processSnapshot(p),
+    lastCheckedAt: new Date().toISOString(),
+    changes: [],
+  };
+  const index = list.findIndex(x => x.id === item.id);
+  if (index >= 0) list[index] = { ...list[index], ...item, changes: list[index].changes || [] };
+  else list.unshift(item);
+  return writeStore(STORAGE_KEYS.tracked, list.slice(0, 100));
+}
+function toggleCompare(p) {
+  if (!p?.idProceso) return { ok: false, message: 'Este registro no tiene identificador de proceso.' };
+  const list = readStore(STORAGE_KEYS.compare);
+  const id = String(p.idProceso);
+  const index = list.findIndex(x => x.id === id);
+  if (index >= 0) {
+    list.splice(index, 1);
+    writeStore(STORAGE_KEYS.compare, list);
+    return { ok: true, added: false, count: list.length };
+  }
+  if (list.length >= 3) return { ok: false, message: 'Puedes comparar hasta 3 procesos a la vez. Quita uno para agregar otro.' };
+  list.push(id);
+  writeStore(STORAGE_KEYS.compare, list);
+  return { ok: true, added: true, count: list.length };
+}
+function wireProcessActions(container) {
+  container.querySelectorAll('[data-track-process]').forEach(button => {
+    button.addEventListener('click', () => {
+      const card = button.closest('[data-process-card]');
+      let p;
+      try { p = JSON.parse(decodeURIComponent(card.dataset.processCard)); } catch (_) { return; }
+      if (saveTracked(p)) {
+        button.textContent = '✓ En seguimiento';
+        button.classList.add('is-active');
+      } else button.textContent = 'No se pudo guardar';
+    });
+  });
+  container.querySelectorAll('[data-compare-process]').forEach(button => {
+    button.addEventListener('click', () => {
+      const card = button.closest('[data-process-card]');
+      let p;
+      try { p = JSON.parse(decodeURIComponent(card.dataset.processCard)); } catch (_) { return; }
+      const result = toggleCompare(p);
+      if (!result.ok) { button.title = result.message; button.textContent = 'Límite alcanzado'; return; }
+      button.textContent = result.added ? '✓ En comparador' : '+ Comparar';
+      button.classList.toggle('is-active', result.added);
+      updateCompareNav();
+    });
+  });
+}
+function updateCompareNav() {
+  const link = document.getElementById('compare-nav');
+  if (link) {
+    const count = readStore(STORAGE_KEYS.compare).length;
+    link.textContent = count ? `Comparar (${count})` : 'Comparar';
+  }
+}
+
 async function api(path) {
   const res = await fetch(path);
   const data = await res.json();
@@ -105,6 +190,7 @@ function render() {
   if (route === '/contratista') return viewContratista(params);
   if (route === '/entidad') return viewEntidad(params);
   if (route === '/alertas') return viewAlertas();
+  if (route === '/comparar') return viewComparar();
   if (route === '/acerca') return viewAcerca();
   app.innerHTML = `<div class="error-box">Página no encontrada.</div>`;
 }
@@ -249,12 +335,14 @@ function viewBuscar(params) {
     }
     box.innerHTML = `
       <p class="result-count">${data.resultados.length} resultados · página ${data.pagina} · fuente: ${esc(data.fuente)}</p>
+      <div class="results-overview"><div><span class="section-kicker">Lectura de resultados</span><strong>${data.resultados.length} procesos en esta página</strong><small>La muestra visible, no el total nacional.</small></div><div class="results-meter"><i style="width:${Math.min(100, data.resultados.length / data.tamanoPagina * 100)}%"></i></div></div>
       ${data.resultados.map(cardProceso).join('')}
       <div class="pagination">
         ${page > 1 ? `<button class="btn-secondary" id="prev-page">← Anterior</button>` : ''}
         ${data.resultados.length === data.tamanoPagina ? `<button class="btn-secondary" id="next-page">Siguiente →</button>` : ''}
       </div>
     `;
+    wireProcessActions(box);
     const prev = document.getElementById('prev-page');
     const next = document.getElementById('next-page');
     if (prev) prev.addEventListener('click', () => gotoPage(page - 1));
@@ -273,16 +361,21 @@ function cardProceso(p) {
   if (p.estado) badges.push(`<span class="badge info">${esc(p.estado)}</span>`);
   if (p.modalidad) badges.push(`<span class="badge">${esc(p.modalidad)}</span>`);
   if (p.adjudicado === 'Si' || p.adjudicado === true) badges.push(`<span class="badge ok">Adjudicado</span>`);
-
+  const packed = encodeURIComponent(JSON.stringify(p));
+  const isTracked = readStore(STORAGE_KEYS.tracked).some(x => x.id === String(p.idProceso));
+  const isCompared = readStore(STORAGE_KEYS.compare).includes(String(p.idProceso));
   return `
-    <article class="card">
+    <article class="card process-card" data-process-card="${packed}">
+      <div class="process-card-top"><span class="section-kicker">Proceso público</span><span class="process-id">${esc(p.idProceso || 'ID N/D')}</span></div>
       <h3>${esc(p.objeto || 'Objeto no disponible')}</h3>
       <div class="meta">${esc(p.entidad || 'Entidad no disponible')} · ${esc(p.ciudad || p.departamento || '')}</div>
       <div class="value">${fmtCOP(p.valorEstimado || p.valorAdjudicado)}</div>
       <div class="badges">${badges.join('')}</div>
-      <div class="meta">Proceso: ${esc(p.idProceso || 'N/D')} · Publicado: ${fmtFecha(p.fechaPublicacion)}</div>
-      <div class="card-actions">
-        <a class="btn-link" href="#/proceso/${encodeURIComponent(p.idProceso)}">Ver expediente</a>
+      <div class="meta">Publicado: ${fmtFecha(p.fechaPublicacion)}</div>
+      <div class="card-actions process-actions">
+        <a class="btn-link" href="#/proceso/${encodeURIComponent(p.idProceso)}">Abrir ficha ↗</a>
+        <button class="btn-quiet ${isCompared ? 'is-active' : ''}" type="button" data-compare-process>${isCompared ? '✓ En comparador' : '+ Comparar'}</button>
+        <button class="btn-quiet ${isTracked ? 'is-active' : ''}" type="button" data-track-process>${isTracked ? '✓ En seguimiento' : '☆ Seguir'}</button>
       </div>
     </article>
   `;
@@ -530,20 +623,144 @@ function viewEntidad(params) {
   }
 }
 
-function viewAlertas() {
+async function viewAlertas() {
   app.innerHTML = `
-    <h1>Alertas</h1>
-    <section class="section">
-      <p>Función en preparación. La idea: podrás <strong>seguir una entidad, un contratista o una palabra clave</strong> y
-      recibir un aviso cuando aparezcan nuevos procesos que coincidan.</p>
-      <p class="meta">
-        Está pensada como una tabla <code>seguimientos(usuario_id, tipo, valor, creado_en)</code> más un job periódico
-        que vuelve a ejecutar la búsqueda guardada contra <code>/api/buscar</code> y compara resultados nuevos contra
-        los ya vistos. Ver el README del proyecto para más detalle de esta arquitectura futura.
-      </p>
+    <section class="page-heading">
+      <span class="section-kicker">Tu tablero ciudadano</span>
+      <h1>Radar de seguimiento</h1>
+      <p>Guarda procesos y vuelve a consultar sus datos públicos para detectar cambios entre revisiones.</p>
     </section>
+    <section class="radar-summary" id="radar-summary">
+      <div><span>Procesos guardados</span><strong id="tracked-count">—</strong></div>
+      <div><span>Cambios detectados</span><strong id="change-count">—</strong></div>
+      <div><span>Última revisión</span><strong id="last-check">—</strong></div>
+    </section>
+    <div class="radar-toolbar">
+      <p class="meta">El radar compara los datos disponibles ahora con la última revisión guardada en este navegador. No funciona en segundo plano ni envía notificaciones externas.</p>
+      <button class="primary" id="refresh-radar" type="button">↻ Revisar cambios</button>
+    </div>
+    <div id="radar-list"></div>
+  `;
+  renderRadarList();
+  document.getElementById('refresh-radar').addEventListener('click', refreshRadar);
+
+  function renderRadarList() {
+    const list = readStore(STORAGE_KEYS.tracked);
+    const totalChanges = list.reduce((sum, item) => sum + (item.changes?.length || 0), 0);
+    document.getElementById('tracked-count').textContent = list.length;
+    document.getElementById('change-count').textContent = totalChanges;
+    const latest = list.map(x => x.lastCheckedAt).filter(Boolean).sort().pop();
+    document.getElementById('last-check').textContent = latest ? fmtFecha(latest) : 'Sin revisar';
+    const box = document.getElementById('radar-list');
+    if (!list.length) {
+      box.innerHTML = `<section class="empty-state"><div class="empty-orbit">◎</div><h2>Tu radar está vacío.</h2><p>En los resultados de búsqueda, pulsa «Seguir» en los procesos que quieras revisar después.</p><a class="btn-link" href="#/buscar">Explorar procesos ↗</a></section>`;
+      return;
+    }
+    box.innerHTML = list.map(item => `
+      <article class="card radar-card">
+        <div class="radar-card-head"><div><span class="section-kicker">En seguimiento</span><h3>${esc(item.objeto)}</h3><p class="meta">${esc(item.entidad)} · ID ${esc(item.id)}</p></div><span class="radar-pulse" aria-label="Guardado"></span></div>
+        <div class="radar-changes">${item.changes?.length ? item.changes.slice(0,5).map(change => `<div class="change-row"><span class="change-dot"></span><div><strong>${esc(change.label)}</strong><small>${esc(change.before || 'Sin dato')} → ${esc(change.after || 'Sin dato')}</small><time>${fmtFecha(change.at)}</time></div></div>`).join('') : '<p class="meta">Todavía no se han detectado cambios entre revisiones.</p>'}</div>
+        <div class="card-actions"><a class="btn-link" href="#/proceso/${encodeURIComponent(item.id)}">Abrir ficha ↗</a><button class="btn-quiet" type="button" data-remove-track="${esc(item.id)}">Quitar del radar</button></div>
+      </article>`).join('');
+    box.querySelectorAll('[data-remove-track]').forEach(button => button.addEventListener('click', () => {
+      const next = readStore(STORAGE_KEYS.tracked).filter(x => x.id !== button.dataset.removeTrack);
+      writeStore(STORAGE_KEYS.tracked, next);
+      renderRadarList();
+    }));
+  }
+
+  async function refreshRadar() {
+    const button = document.getElementById('refresh-radar');
+    const list = readStore(STORAGE_KEYS.tracked);
+    if (!list.length) return;
+    button.disabled = true;
+    button.textContent = 'Revisando…';
+    let changedCount = 0;
+    try {
+      for (const item of list) {
+        try {
+          const data = await api(`/api/proceso?id=${encodeURIComponent(item.id)}`);
+          const p = data.proceso || {};
+          const current = processSnapshot(p);
+          const previous = item.snapshot || {};
+          const labels = { estado:'Estado', valorEstimado:'Valor estimado', valorAdjudicado:'Valor adjudicado', proveedor:'Proveedor adjudicado', nitProveedor:'NIT del proveedor', fechaAdjudicacion:'Fecha de adjudicación', modalidad:'Modalidad' };
+          const changes = [];
+          for (const [key,label] of Object.entries(labels)) {
+            const before = previous[key] == null ? '' : String(previous[key]);
+            const after = current[key] == null ? '' : String(current[key]);
+            if (before !== after && (before || after)) changes.push({ label, before, after, at: new Date().toISOString() });
+          }
+          if (changes.length) changedCount += changes.length;
+          item.changes = [...changes, ...(item.changes || [])].slice(0, 20);
+          item.snapshot = current;
+          item.lastCheckedAt = new Date().toISOString();
+        } catch (error) {
+          item.lastError = error.message;
+        }
+      }
+      writeStore(STORAGE_KEYS.tracked, list);
+      renderRadarList();
+      const summary = document.getElementById('radar-summary');
+      summary?.classList.add('radar-updated');
+      const msg = document.createElement('p');
+      msg.className = 'source-note';
+      msg.textContent = changedCount ? `Revisión terminada: ${changedCount} cambio(s) detectado(s). Verifica cada dato en SECOP.` : 'Revisión terminada: no se detectaron cambios en los campos comparados.';
+      document.getElementById('radar-list').prepend(msg);
+    } finally {
+      button.disabled = false;
+      button.textContent = '↻ Revisar cambios';
+    }
+  }
+}
+
+async function viewComparar() {
+  const ids = readStore(STORAGE_KEYS.compare);
+  app.innerHTML = `
+    <section class="page-heading">
+      <span class="section-kicker">Herramienta de análisis</span>
+      <h1>Comparador de procesos</h1>
+      <p>Contrasta hasta tres procesos con los campos publicados en SECOP II.</p>
+    </section>
+    <div class="compare-toolbar"><span class="meta" id="compare-status">${ids.length} de 3 procesos seleccionados</span><button class="btn-quiet" id="clear-compare" type="button">Limpiar selección</button></div>
+    <div id="compare-content"><div class="loading">Preparando comparación…</div></div>
+  `;
+  document.getElementById('clear-compare').addEventListener('click', () => {
+    writeStore(STORAGE_KEYS.compare, []);
+    updateCompareNav();
+    viewComparar();
+  });
+  if (!ids.length) {
+    document.getElementById('compare-content').innerHTML = `<section class="empty-state"><div class="empty-orbit">⇄</div><h2>Compara antes de decidir.</h2><p>En el buscador, selecciona dos o tres procesos con el botón «Comparar».</p><a class="btn-link" href="#/buscar">Buscar procesos ↗</a></section>`;
+    return;
+  }
+  const results = await Promise.all(ids.map(async id => {
+    try { return (await api(`/api/proceso?id=${encodeURIComponent(id)}`)); }
+    catch (error) { return { error: error.message, proceso: { idProceso: id } }; }
+  }));
+  const items = results.map(result => ({ ...(result.proceso || {}), contrato: result.contrato, error: result.error }));
+  const fields = [
+    ['Entidad','entidad'],['Objeto','objeto'],['Departamento','departamento'],['Ciudad','ciudad'],
+    ['Modalidad','modalidad'],['Estado','estado'],['Valor estimado','valorEstimado',true],
+    ['Valor adjudicado','valorAdjudicado',true],['Contratista','proveedorAdjudicado'],
+    ['Fecha de publicación','fechaPublicacion'],['Fecha de adjudicación','fechaAdjudicacion']
+  ];
+  document.getElementById('compare-content').innerHTML = `
+    <div class="compare-grid" style="--compare-count:${items.length}">
+      <div class="compare-label-column"><div class="compare-label-head">Dato</div>${fields.map(([label]) => `<div class="compare-label">${label}</div>`).join('')}</div>
+      ${items.map(item => `
+        <div class="compare-column">
+          <div class="compare-column-head"><span class="section-kicker">Proceso ${esc(item.idProceso || 'N/D')}</span><h3>${esc(item.objeto || 'No disponible')}</h3><a href="#/proceso/${encodeURIComponent(item.idProceso)}">Abrir expediente ↗</a></div>
+          ${fields.map(([label,key,money]) => {
+            const value = key === 'proveedorAdjudicado' ? (item.contrato?.proveedor || item[key]) : item[key];
+            return `<div class="compare-value">${money ? fmtCOP(value) : esc(value || 'Sin dato')}</div>`;
+          }).join('')}
+          ${item.error ? `<p class="error-box">${esc(item.error)}</p>` : ''}
+        </div>`).join('')}
+    </div>
+    <p class="source-note">La comparación organiza datos publicados; no determina por sí sola si dos contratos son equivalentes, eficientes o irregulares. Comprueba los documentos y el contexto de cada proceso.</p>
   `;
 }
+
 
 function viewAcerca() {
   app.innerHTML = `
