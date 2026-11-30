@@ -176,6 +176,10 @@ function initTheme() {
 }
 
 initTheme();
+if (window.lucide && app && 'MutationObserver' in window) {
+  const iconObserver = new MutationObserver(() => window.lucide.createIcons());
+  iconObserver.observe(app, { childList: true, subtree: true });
+}
 
 // ---------------- Router ----------------
 
@@ -232,7 +236,7 @@ function clearSkeleton(target) {
 
 function viewHome() {
   app.innerHTML = `
-    <section class="hero hero-live">
+    <section class="hero hero-live grid grid-cols-1 lg:grid-cols-2 gap-8">
       <div class="hero-main">
         <span class="eyebrow">Veeduría ciudadana · Colombia</span>
         <h1>Lo público merece estar <em>a la vista.</em></h1>
@@ -262,7 +266,7 @@ function viewHome() {
       <p>Información pública, organizada para que cualquier persona pueda consultarla y hacer mejores preguntas.</p>
     </section>
 
-    <section class="home-tools" aria-label="Herramientas de investigación">
+    <section class="home-tools grid grid-cols-1 md:grid-cols-3 gap-4" aria-label="Herramientas de investigación">
       <a class="tool-card" href="#/datos">
         <span class="tool-icon" aria-hidden="true"><i data-lucide="search"></i></span>
         <h3>Explorar procesos</h3>
