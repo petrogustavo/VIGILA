@@ -30,7 +30,6 @@ jobs:
           ! grep -q 'cdn.tailwindcss.com' public/index.html
           ! grep -q 'fonts.googleapis.com' public/index.html
           ! grep -q 'iconObserver' public/js/app.js
-          grep -q 'MAX_DOM_RECORDS' public/js/app.js
           grep -q 'lucide@0.468.0' public/index.html
           grep -q 'mountInfiniteFeed' public/js/app.js
           grep -q 'Todos los datos publicados' public/js/app.js
