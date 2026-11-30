@@ -747,7 +747,7 @@ async function viewAlertas() {
           for (const [key,label] of Object.entries(labels)) {
             const before = previous[key] == null ? '' : String(previous[key]);
             const after = current[key] == null ? '' : String(current[key]);
-            if (before !== after && (before || after)) changes.push({ label, before, after, at: new Date().toISOString() });
+            if (previous[key] !== null && previous[key] !== undefined && before !== after) changes.push({ label, before, after, at: new Date().toISOString() });
           }
           if (changes.length) changedCount += changes.length;
           item.changes = [...changes, ...(item.changes || [])].slice(0, 20);
