@@ -3,35 +3,38 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Contratación Pública Fácil — Veeduría ciudadana sobre SECOP</title>
-<meta name="description" content="Busca, entiende y analiza la contratación pública de Colombia a partir de datos oficiales de SECOP." />
+<meta name="theme-color" content="#f7f8f5" />
+<title>VIGILA — Contratación pública, a la vista</title>
+<meta name="description" content="Explora, entiende y sigue la contratación pública de Colombia con información abierta de SECOP." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;450;500;550;600;650;700;750;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
-
 <header class="topbar">
-  <a href="#/" class="brand">
-    <span class="brand-mark">CP</span>
-    <span class="brand-name">Contratación Pública Fácil</span>
+  <a href="#/" class="brand" aria-label="VIGILA, inicio">
+    <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+    <span class="brand-name">VIGILA<span class="brand-period">.</span></span>
+    <span class="brand-divider"></span>
+    <span class="brand-caption">Contratación pública</span>
   </a>
-  <nav class="topnav">
-    <a href="#/buscar">Buscar</a>
-    <a href="#/alertas">Alertas</a>
-    <a href="#/acerca">¿Cómo funciona?</a>
+  <nav class="topnav" aria-label="Navegación principal">
+    <a href="#/buscar">Explorar</a>
+    <a href="#/entidad">Entidades</a>
+    <a href="#/contratista">Contratistas</a>
+    <a href="#/alertas">Seguimientos</a>
+    <a href="#/acerca" class="nav-about">Cómo funciona</a>
   </nav>
+  <a class="topbar-cta" href="#/buscar">Ir a explorar <span aria-hidden="true">↗</span></a>
 </header>
-
-<main id="app" class="app"></main>
-
+<main id="app" class="app" tabindex="-1"></main>
 <footer class="site-footer">
-  <p>
-    Esta plataforma organiza y presenta información <strong>pública</strong> tomada de
-    <a href="https://www.datos.gov.co" target="_blank" rel="noopener">Datos Abiertos Colombia</a>
-    y del <a href="https://www.colombiacompra.gov.co/secop" target="_blank" rel="noopener">SECOP</a>.
-    No reemplaza al SECOP ni certifica la exactitud de los datos: la fuente oficial siempre prevalece.
-  </p>
+  <div class="footer-inner">
+    <div class="footer-brand"><strong>VIGILA<span class="brand-period">.</span></strong><span>Información pública. Poder ciudadano.</span></div>
+    <p>VIGILA organiza y presenta información pública de <a href="https://www.datos.gov.co" target="_blank" rel="noopener">Datos Abiertos Colombia</a> y <a href="https://www.colombiacompra.gov.co/secop" target="_blank" rel="noopener">SECOP</a>. No reemplaza las fuentes oficiales ni certifica la exactitud de los datos.</p>
+  </div>
 </footer>
-
 <script src="/js/app.js"></script>
 </body>
 </html>
