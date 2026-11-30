@@ -517,6 +517,8 @@ function viewProceso(id) {
       <h1>${esc((proceso && proceso.objeto) || (contrato && contrato.objeto) || 'Expediente')}</h1>
       <p class="meta">${esc((proceso && proceso.entidad) || (contrato && contrato.entidad) || '')}</p>
       <div class="expediente-actions">
+        <button class="btn-quiet" id="track-this-process" type="button">☆ Seguir</button>
+        <button class="btn-quiet" id="compare-this-process" type="button">+ Comparar</button>
         <button class="btn-download" id="btn-pdf-ficha" type="button">↓ Descargar ficha PDF</button>
         ${(proceso?.urlProceso || contrato?.urlProceso) ? `<a class="btn-official" href="${esc(proceso?.urlProceso || contrato?.urlProceso)}" target="_blank" rel="noopener">Abrir expediente oficial ↗</a>` : ''}
       </div>
@@ -598,6 +600,28 @@ function viewProceso(id) {
   });
 
   initVeeduriaPanel(proceso);
+
+  const trackButton = document.getElementById('track-this-process');
+  const compareButton = document.getElementById('compare-this-process');
+  const processForActions = proceso || (contrato ? {
+    idProceso: contrato.idProceso, objeto: contrato.objeto, entidad: contrato.entidad,
+    valorAdjudicado: contrato.valorContrato, estado: contrato.estado,
+    modalidad: contrato.modalidad, urlProceso: contrato.urlProceso
+  } : null);
+  if (trackButton && processForActions?.idProceso) trackButton.addEventListener('click', () => {
+    if (saveTracked(processForActions)) {
+      trackButton.textContent = '✓ En seguimiento';
+      trackButton.classList.add('is-active');
+    }
+  });
+  if (compareButton && processForActions?.idProceso) compareButton.addEventListener('click', () => {
+    const result = toggleCompare(processForActions);
+    if (result.ok) {
+      compareButton.textContent = result.added ? '✓ En comparador' : '+ Comparar';
+      compareButton.classList.toggle('is-active', result.added);
+      updateCompareNav();
+    } else compareButton.title = result.message;
+  });
 
   document.getElementById('btn-analizar').addEventListener('click', async (e) => {
     e.target.disabled = true;
