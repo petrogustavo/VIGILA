@@ -117,11 +117,21 @@ function updateCompareNav() {
   }
 }
 
+const apiCache = new Map();
 async function api(path) {
-  const res = await fetch(path);
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
-  return data;
+  const now = Date.now();
+  const cached = apiCache.get(path);
+  if (cached && cached.expiresAt > now) return cached.promise || cached.data;
+  const promise = (async () => {
+    const res = await fetch(path, { headers: { Accept: 'application/json' } });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+    apiCache.set(path, { data, expiresAt: Date.now() + 30_000 });
+    if (apiCache.size > 40) apiCache.delete(apiCache.keys().next().value);
+    return data;
+  })();
+  apiCache.set(path, { promise, expiresAt: now + 30_000 });
+  try { return await promise; } catch (error) { apiCache.delete(path); throw error; }
 }
 
 
@@ -151,7 +161,11 @@ function applyTheme(theme, save = false) {
   if (save) {
     try { localStorage.setItem(THEME_KEY, selected); } catch (_) {}
   }
-  if (window.lucide) window.lucide.createIcons();
+  refreshIcons(icon || app);
+}
+
+function refreshIcons(root = app) {
+  if (window.lucide && root) window.lucide.createIcons({ root });
 }
 
 function initTheme() {
@@ -176,10 +190,6 @@ function initTheme() {
 }
 
 initTheme();
-if (window.lucide && app && 'MutationObserver' in window) {
-  const iconObserver = new MutationObserver(() => window.lucide.createIcons());
-  iconObserver.observe(app, { childList: true, subtree: true });
-}
 
 // ---------------- Router ----------------
 
@@ -310,7 +320,7 @@ function viewHome() {
       </div>
     </section>
   `;
-  if (window.lucide) window.lucide.createIcons();
+  refreshIcons(app);
   document.getElementById('home-search').addEventListener('submit', (e) => {
     e.preventDefault();
     const q = new FormData(e.target).get('q');
@@ -329,7 +339,9 @@ function viewHome() {
     showSkeleton(box, 'stats', 3, 'Cargando estadísticas de contratación');
     try {
       const data = await api('/api/buscar?page=1&pageSize=20');
-      const rows = data.resultados || [];
+      const remaining = Math.max(0, MAX_DOM_RECORDS - loadedCount);
+      const rows = (data.resultados || []).slice(0, remaining);
+      loadedCount += rows.length;
       const amount = rows.reduce((sum, row) => sum + (Number(row.valorEstimado || row.valorAdjudicado) || 0), 0);
       const departments = {};
       rows.forEach(row => {
@@ -432,7 +444,7 @@ function viewBuscar(params) {
     box.innerHTML = `
       <p class="result-count">${data.resultados.length} resultados · página ${data.pagina} · fuente: ${esc(data.fuente)}</p>
       <div class="results-overview"><div><span class="section-kicker">Lectura de resultados</span><strong>${data.resultados.length} procesos en esta página</strong><small>La muestra visible, no el total nacional.</small></div><div class="results-meter"><i style="width:${Math.min(100, data.resultados.length / data.tamanoPagina * 100)}%"></i></div></div>
-      ${data.resultados.map(cardProceso).join('')}
+      ${(() => { const tracked = new Set(readStore(STORAGE_KEYS.tracked).map(x => x.id)); const compared = new Set(readStore(STORAGE_KEYS.compare)); return data.resultados.map(p => cardProceso(p, tracked, compared)).join(''); })()}
       <div class="pagination">
         ${page > 1 ? `<button class="btn-secondary" id="prev-page">← Anterior</button>` : ''}
         ${data.resultados.length === data.tamanoPagina ? `<button class="btn-secondary" id="next-page">Siguiente →</button>` : ''}
@@ -452,14 +464,15 @@ function viewBuscar(params) {
   }
 }
 
-function cardProceso(p) {
+function cardProceso(p, trackedIds = null, comparedIds = null) {
   const badges = [];
   if (p.estado) badges.push(`<span class="badge info">${esc(p.estado)}</span>`);
   if (p.modalidad) badges.push(`<span class="badge">${esc(p.modalidad)}</span>`);
   if (p.adjudicado === 'Si' || p.adjudicado === true) badges.push(`<span class="badge ok">Adjudicado</span>`);
   const packed = encodeURIComponent(JSON.stringify(p));
-  const isTracked = readStore(STORAGE_KEYS.tracked).some(x => x.id === String(p.idProceso));
-  const isCompared = readStore(STORAGE_KEYS.compare).includes(String(p.idProceso));
+  const id = String(p.idProceso);
+  const isTracked = trackedIds ? trackedIds.has(id) : readStore(STORAGE_KEYS.tracked).some(x => x.id === id);
+  const isCompared = comparedIds ? comparedIds.has(id) : readStore(STORAGE_KEYS.compare).includes(id);
   return `
     <article class="card process-card" data-process-card="${packed}">
       <div class="process-card-top"><span class="section-kicker">Proceso público</span><span class="process-id">${esc(p.idProceso || 'ID N/D')}</span></div>
@@ -958,7 +971,7 @@ function viewDatos(params) {
     <section class="data-results-head"><div><span class="section-kicker">Fuente original</span><h2 id="dataset-title">${esc(DATA_CATALOG.find(x=>x.key===known).label)}</h2><p id="dataset-description">${esc(DATA_CATALOG.find(x=>x.key===known).desc)}</p></div><span class="badge info">Datos.gov.co</span></section>
     <div id="dataset-results">${loadingMarkup('cards',4,'Consultando conjunto de datos')}</div>
   `;
-  if (window.lucide) window.lucide.createIcons();
+  refreshIcons(app);
   document.getElementById('data-search-form').addEventListener('submit', event => {
     event.preventDefault();
     const fd = new FormData(event.currentTarget);
@@ -971,13 +984,19 @@ function viewDatos(params) {
     if (q) next.set('q',q);
     location.hash = '#/datos?' + next.toString();
   }));
+  let loadedCount = 0;
+  let autoLoads = 0;
+  let loadingPage = false;
+  const MAX_DOM_RECORDS = 100;
   loadPage(page, mode === 'infinite');
 
   async function loadPage(pageNumber, append = false) {
+    if (loadingPage || (append && loadedCount >= MAX_DOM_RECORDS)) return;
+    loadingPage = true;
     const box = document.getElementById('dataset-results');
     if (!append) showSkeleton(box,'cards',4,'Consultando registros originales');
     try {
-      const qs = new URLSearchParams({ dataset:known, page:String(pageNumber), pageSize:'30' });
+      const qs = new URLSearchParams({ dataset:known, page:String(pageNumber), pageSize:'20' });
       if (q) qs.set('q',q);
       const data = await api('/api/datasets?' + qs.toString());
       if (!append) box.innerHTML = '';
@@ -999,17 +1018,19 @@ function viewDatos(params) {
       box.appendChild(foot);
       foot.querySelector('[data-page-prev]')?.addEventListener('click',()=>goto(pageNumber-1));
       foot.querySelector('[data-page-next]')?.addEventListener('click',()=>goto(pageNumber+1));
-      foot.querySelector('[data-load-more]')?.addEventListener('click',()=>{foot.remove();loadPage(pageNumber+1,true);});
-      if (mode==='infinite' && data.hayMas) {
+      foot.querySelector('[data-load-more]')?.addEventListener('click',(event)=>{event.currentTarget.disabled=true;foot.remove();loadPage(pageNumber+1,true);});
+      if (mode==='infinite' && data.hayMas && loadedCount < MAX_DOM_RECORDS && autoLoads < 2) {
         const button=foot.querySelector('[data-load-more]');
         if (button && 'IntersectionObserver' in window) {
-          const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();button.click();}},{rootMargin:'240px'});
+          const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();autoLoads += 1;button.click();}},{rootMargin:'240px'});
           observer.observe(button);
         }
       }
-      if (window.lucide) window.lucide.createIcons();
+      refreshIcons(app);
     } catch(error) {
       box.innerHTML = `<div class="error-box">${esc(error.message)}</div>`;
+    } finally {
+      loadingPage = false;
     }
   }
   function goto(nextPage) {
