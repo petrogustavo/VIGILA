@@ -8,6 +8,8 @@ export async function onRequestGet({ request, env }) {
   const appToken = env.SOCRATA_APP_TOKEN;
   const q = params.get('q')?.trim();
   const anio = params.get('anio')?.trim();
+  const page = Math.max(1, Number.parseInt(params.get("page") || "1", 10) || 1);
+  const pageSize = Math.min(50, Math.max(10, Number.parseInt(params.get("pageSize") || "20", 10) || 20));
   if (!q) return json({ error: 'Falta el parámetro q (nombre de la entidad)' }, 400);
 
   try {
@@ -20,7 +22,7 @@ export async function onRequestGet({ request, env }) {
 
     const rows = await query(
       'procesos',
-      { $where: where.join(' AND '), $limit: '200', $order: map.fechaPublicacion ? `${map.fechaPublicacion} DESC` : ':id DESC' },
+      { $where: where.join(' AND '), $limit: String(pageSize), $offset: String((page - 1) * pageSize), $order: map.fechaPublicacion ? `${map.fechaPublicacion} DESC` : ':id DESC' },
       { cacheTtlMs: 60_000, appToken }
     );
     const procesos = rows.map(toSimpleProceso);
@@ -39,11 +41,12 @@ export async function onRequestGet({ request, env }) {
     return json({
       consulta: q,
       totalProcesosEncontrados: procesos.length,
+      pagina: page, tamanoPagina: pageSize, hayMas: procesos.length === pageSize,
       valorEstimadoAcumulado: valorTotal,
       porModalidad,
       porAnio,
-      procesos: procesos.slice(0, 50),
-      nota: procesos.length === 200 ? 'Se limitó a 200 procesos más recientes; puede haber más en la fuente oficial.' : null,
+      procesos,
+      nota: null,
       fuente: 'SECOP II - Procesos de Contratación, datos.gov.co (dataset p6dx-8zbt)',
     });
   } catch (err) {
