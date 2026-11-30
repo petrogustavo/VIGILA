@@ -394,6 +394,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 }
 
 @media print {
+  .compare-toolbar { display:none !important; }
   .compare-grid { min-width:0 !important; grid-template-columns:90px repeat(var(--compare-count),minmax(0,1fr)) !important; }
   .compare-label,.compare-value { min-height:42px; padding:6px; font-size:7pt; overflow-wrap:anywhere; }
   .compare-column-head,.compare-label-head { min-height:95px; padding:8px; }
