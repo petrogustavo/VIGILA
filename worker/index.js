@@ -5,7 +5,6 @@ import { onRequestGet as entidad } from "../functions/api/entidad.js";
 import { onRequestGet as proceso } from "../functions/api/proceso.js";
 import { onRequestGet as datasets } from "../functions/api/datasets.js";
 import { onRequestGet as entidades } from "../functions/api/entidades.js";
-import { onRequestGet as contratistasLista } from "../functions/api/contratistas-lista.js";
 
 const routes = {
   "/api/buscar": { GET: buscar },
@@ -15,7 +14,6 @@ const routes = {
   "/api/proceso": { GET: proceso },
   "/api/datasets": { GET: datasets },
   "/api/entidades": { GET: entidades },
-  "/api/contratistas": { GET: contratistasLista },
 };
 
 function json(data, status = 404) {
