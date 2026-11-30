@@ -745,14 +745,7 @@ function viewContratista(params) {
       emptyText: 'Comprueba el nombre o NIT. También puedes buscar una parte del nombre del proveedor.'
     });
   } else {
-    mountInfiniteFeed({
-      box, endpoint: '/api/contratistas',
-      rows: data => data.resultados || [],
-      hasMore: data => data.hayMas,
-      renderRow: renderContractorDirectoryRow,
-      emptyTitle: 'El directorio no tiene resultados disponibles',
-      emptyText: 'Intenta buscar por nombre o NIT de un proveedor.'
-    });
+    box.innerHTML = `<section class="feed-empty"><h2>¿Qué es un contratista?</h2><p>Es una persona o empresa que celebra contratos con una entidad pública. Escribe un nombre o NIT para consultar sus contratos publicados, las entidades con las que ha contratado y los valores registrados.</p></section>`;
   }
 }
 
