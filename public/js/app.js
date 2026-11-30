@@ -193,6 +193,7 @@ function render() {
   const { route, params } = parseHash();
   if (route === '/' ) return viewHome();
   if (route === '/buscar') return viewBuscar(params);
+  if (route === '/datos') return viewDatos(params);
   if (route.startsWith('/proceso/')) return viewProceso(decodeURIComponent(route.split('/proceso/')[1]));
   if (route === '/contratista') return viewContratista(params);
   if (route === '/entidad') return viewEntidad(params);
@@ -257,7 +258,7 @@ function viewHome() {
       <div class="hero-main">
         <span class="eyebrow">Veeduría ciudadana · Colombia</span>
         <h1>Lo público merece estar <em>a la vista.</em></h1>
-        <p>Los datos de contratación del Estado, convertidos en herramientas para entender, comparar y hacer seguimiento.</p>
+        <p>Consulta SECOP I, SECOP II y la Tienda Virtual del Estado en un solo lugar. Información pública con herramientas para entenderla y vigilarla.</p>
         <form id="home-search" class="search-box">
           <input type="text" name="q" placeholder="Busca contratos, obras, compras o servicios…" aria-label="Qué quieres investigar" />
           <button type="submit">Explorar <span aria-hidden="true">↗</span></button>
@@ -274,6 +275,8 @@ function viewHome() {
         <span class="art-spark spark-one">✳</span><span class="art-spark spark-two">+</span>
       </aside>
     </section>
+
+    <section class="dataset-notice" style="margin:22px 0 8px;"><strong>Un solo lugar para consultar la contratación pública.</strong><span> Explora procesos, contratos, proveedores, ofertas, presupuesto, facturas, garantías y órdenes de compra.</span><a class="btn-link" href="#/datos"> Abrir explorador de datos ↗</a></section>
 
     <section class="home-intro">
       <div>
@@ -891,6 +894,159 @@ async function viewComparar() {
   }));
 }
 
+
+
+async function viewDatos(params) {
+  const selectedKey = params.get('dataset') || 'secop2-procesos';
+  const searchText = params.get('q') || '';
+  const mode = params.get('modo') || 'scroll';
+  const requestedPage = Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1);
+  app.innerHTML =
+    '<section class="page-heading"><span class="section-kicker">Consulta pública · Datos abiertos</span><h1>Explorador de contratación pública</h1><p>Consulta SECOP I, SECOP II y la Tienda Virtual del Estado Colombiano. Abre cada fila para revisar todos sus campos originales.</p></section>' +
+    '<div class="dataset-layout"><aside class="dataset-sidebar"><h2>Conjuntos de datos</h2><div id="dataset-menu" class="dataset-list"><p class="meta">Cargando catálogo oficial…</p></div></aside>' +
+    '<section class="dataset-workspace"><div class="dataset-toolbar"><h2 id="dataset-title">Explorando datos…</h2><button type="button" class="btn-quiet" id="dataset-mode"></button></div>' +
+    '<form class="dataset-search" id="dataset-search"><input type="search" name="q" value="' + esc(searchText) + '" placeholder="Buscar en este conjunto de datos…" aria-label="Buscar registros en el conjunto" /><button type="submit">Buscar</button></form>' +
+    '<div id="dataset-meta" class="dataset-meta"></div><div id="dataset-notice" class="dataset-notice">Los registros se consultan desde Datos Abiertos Colombia. VIGILA no modifica los datos publicados.</div>' +
+    '<div id="dataset-results"><div class="loading">Cargando registros…</div></div><div id="dataset-pagination" class="dataset-pagination"></div><div id="dataset-sentinel" aria-hidden="true"></div><div class="dataset-source" id="dataset-source"></div></section></div>';
+
+  let catalog = [];
+  let active = null;
+  let currentPage = requestedPage;
+  let hasMore = false;
+  let isLoading = false;
+  let observer = null;
+  let resultCount = 0;
+  const menu = document.getElementById('dataset-menu');
+  const results = document.getElementById('dataset-results');
+  const pagination = document.getElementById('dataset-pagination');
+  const meta = document.getElementById('dataset-meta');
+
+  document.getElementById('dataset-search').addEventListener('submit', function(event) {
+    event.preventDefault();
+    const q = new FormData(event.currentTarget).get('q') || '';
+    navigate({ q: q, page: 1 });
+  });
+  document.getElementById('dataset-mode').textContent = mode === 'scroll' ? 'Usar paginación' : 'Usar scroll progresivo';
+  document.getElementById('dataset-mode').addEventListener('click', function() {
+    navigate({ modo: mode === 'scroll' ? 'paginas' : 'scroll', page: 1 });
+  });
+
+  try {
+    const response = await api('/api/catalogo');
+    catalog = response.conjuntos || [];
+    active = catalog.find(function(item) { return item.key === selectedKey; }) || catalog[0];
+    if (!active) throw new Error('El catálogo no contiene conjuntos disponibles.');
+    const groups = ['SECOP II', 'SECOP I', 'TVEC'];
+    menu.innerHTML = groups.map(function(group) {
+      const items = catalog.filter(function(item) { return item.plataforma === group; });
+      if (!items.length) return '';
+      return '<div class="dataset-platform">' + esc(group) + '</div>' + items.map(function(item) {
+        return '<button type="button" class="dataset-choice ' + (item.key === active.key ? 'is-active' : '') + '" data-dataset-key="' + esc(item.key) + '">' + esc(item.label.replace(group + ' · ', '')) + '</button>';
+      }).join('');
+    }).join('');
+    menu.querySelectorAll('[data-dataset-key]').forEach(function(button) {
+      button.addEventListener('click', function() {
+        navigate({ dataset: button.dataset.datasetKey, q: '', page: 1 });
+      });
+    });
+    document.getElementById('dataset-title').textContent = active.label;
+    await loadPage(requestedPage, false);
+  } catch (error) {
+    results.innerHTML = '<div class="error-box">' + esc(error.message) + '</div>';
+  }
+
+  function navigate(changes) {
+    changes = changes || {};
+    const next = new URLSearchParams();
+    next.set('dataset', changes.dataset || (active && active.key) || selectedKey);
+    const q = changes.q !== undefined ? changes.q : searchText;
+    if (q) next.set('q', q);
+    next.set('modo', changes.modo || mode);
+    next.set('page', String(changes.page || 1));
+    location.hash = '#/datos?' + next.toString();
+  }
+
+  function renderRows(rows, append) {
+    const keys = rows.length ? Object.keys(rows[0]).slice(0, 5) : [];
+    function valueText(value) {
+      if (value === null || value === undefined || value === '') return '—';
+      return typeof value === 'object' ? JSON.stringify(value) : String(value);
+    }
+    const html = rows.map(function(record) {
+      const preview = keys.map(function(key) {
+        return '<td>' + esc(valueText(record[key])) + '</td>';
+      }).join('');
+      const full = Object.entries(record).map(function(entry) {
+        return '<div><dt>' + esc(entry[0]) + '</dt><dd>' + esc(valueText(entry[1])) + '</dd></div>';
+      }).join('');
+      return '<tr>' + preview + '<td><details><summary>Ver registro completo</summary><dl class="dataset-record-details">' + full + '</dl></details></td></tr>';
+    }).join('');
+    if (append) {
+      const body = results.querySelector('tbody');
+      if (body) body.insertAdjacentHTML('beforeend', html);
+      return;
+    }
+    if (!rows.length) {
+      results.innerHTML = '<div class="dataset-empty">No encontramos registros con esa búsqueda. Prueba con otro término.</div>';
+      return;
+    }
+    results.innerHTML = '<div class="dataset-table-wrap"><table class="dataset-table"><thead><tr>' +
+      keys.map(function(key) { return '<th>' + esc(key) + '</th>'; }).join('') +
+      '<th>Detalle</th></tr></thead><tbody>' + html + '</tbody></table></div>';
+  }
+
+  async function loadPage(page, append) {
+    if (isLoading || !active) return;
+    isLoading = true;
+    currentPage = page;
+    const loadButton = document.getElementById('dataset-load-more');
+    if (loadButton) { loadButton.disabled = true; loadButton.textContent = 'Cargando…'; }
+    if (!append) results.innerHTML = '<div class="loading">Consultando ' + esc(active.label) + '…</div>';
+    try {
+      const qs = new URLSearchParams({ dataset: active.key, page: String(page), pageSize: '25' });
+      if (searchText) qs.set('q', searchText);
+      const data = await api('/api/datos?' + qs.toString());
+      hasMore = Boolean(data.hayMas);
+      resultCount = append ? resultCount + data.resultados.length : data.resultados.length;
+      renderRows(data.resultados || [], append);
+      meta.innerHTML = '<span><strong>' + resultCount + '</strong> registros cargados</span><span>25 por consulta</span><span>Consultado: ' + fmtFecha(data.consultadoEn) + '</span><span>Frecuencia: ' + esc(active.frecuencia || 'No especificada') + '</span>';
+      document.getElementById('dataset-notice').textContent = data.nota || active.descripcion;
+      document.getElementById('dataset-source').innerHTML =
+        '<span>Fuente: ' + esc(data.fuente) + '</span><a href="https://www.datos.gov.co/d/' + esc(active.id) + '" target="_blank" rel="noopener">Abrir conjunto original ↗</a>';
+      renderControls();
+    } catch (error) {
+      if (!append) results.innerHTML = '<div class="error-box">' + esc(error.message) + '</div>';
+      else {
+        const button = document.getElementById('dataset-load-more');
+        if (button) { button.disabled = false; button.textContent = 'Reintentar carga'; }
+      }
+    } finally {
+      isLoading = false;
+    }
+  }
+
+  function renderControls() {
+    if (observer) observer.disconnect();
+    if (mode === 'scroll') {
+      pagination.innerHTML = hasMore ? '<button type="button" class="dataset-load-more" id="dataset-load-more">Cargar más registros</button>' : '<span class="meta">No hay más registros en esta consulta.</span>';
+      const button = document.getElementById('dataset-load-more');
+      if (button) button.addEventListener('click', function() { loadPage(currentPage + 1, true); });
+      if ('IntersectionObserver' in window && hasMore) {
+        observer = new IntersectionObserver(function(entries) {
+          if (entries.some(function(entry) { return entry.isIntersecting; }) && !isLoading && hasMore) loadPage(currentPage + 1, true);
+        }, { rootMargin: '260px' });
+        observer.observe(document.getElementById('dataset-sentinel'));
+      }
+    } else {
+      pagination.innerHTML =
+        '<button type="button" id="dataset-prev" ' + (currentPage <= 1 ? 'disabled' : '') + '>← Anterior</button>' +
+        '<span class="meta">Página ' + currentPage + '</span>' +
+        '<button type="button" id="dataset-next" ' + (!hasMore ? 'disabled' : '') + '>Siguiente →</button>';
+      document.getElementById('dataset-prev').addEventListener('click', function() { navigate({ page: currentPage - 1 }); });
+      document.getElementById('dataset-next').addEventListener('click', function() { navigate({ page: currentPage + 1 }); });
+    }
+  }
+}
 
 function viewAcerca() {
   app.innerHTML = `

@@ -49,6 +49,21 @@ export async function query(datasetKey, soqlParams, opts = {}) {
   return rows;
 }
 
+// Consulta un dataset registrado por su ID. El llamador debe validar el ID
+// contra la allowlist de src/catalogo.js antes de llegar aquí.
+export async function queryRawDataset(datasetId, soqlParams, opts = {}) {
+  const { cacheTtlMs = 45000, appToken } = opts;
+  if (!/^[a-z0-9]{4}-[a-z0-9]{4}$/.test(String(datasetId))) {
+    throw new Error("Identificador de conjunto inválido.");
+  }
+  const cacheKey = `soql:raw:${datasetId}:${JSON.stringify(soqlParams)}`;
+  const cached = cacheGet(cacheKey);
+  if (cached) return cached;
+  const rows = await soqlRequest(datasetId, soqlParams, appToken);
+  cacheSet(cacheKey, rows, cacheTtlMs);
+  return rows;
+}
+
 export async function warmUpFieldMap(datasetKey, appToken) {
   try {
     await query(datasetKey, { $limit: '1' }, { cacheTtlMs: 3600_000, appToken });
