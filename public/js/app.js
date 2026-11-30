@@ -331,13 +331,13 @@ function viewHome() {
   document.getElementById('home-search').addEventListener('submit', (e) => {
     e.preventDefault();
     const q = new FormData(e.target).get('q');
-    location.hash = `#/buscar?q=${encodeURIComponent(q)}`;
+    location.hash = `#/datos?q=${encodeURIComponent(q)}`;
   });
   updateCompareNav();
   loadHomePulse();
   document.querySelectorAll('.chip[data-q]').forEach((chip) => {
     chip.addEventListener('click', () => {
-      location.hash = `#/buscar?q=${encodeURIComponent(chip.dataset.q)}`;
+      location.hash = `#/datos?q=${encodeURIComponent(chip.dataset.q)}`;
     });
   });
 
@@ -931,6 +931,19 @@ const DATA_CATALOG = [
   { key:'secop2_contactos', label:'SECOP II · Contactos de entidades y proveedores', group:'SECOP II', desc:'Contactos y membresías publicados.' },
   { key:'secop1_procesos', label:'SECOP I · Procesos de compra pública', group:'SECOP I', desc:'Procesos registrados en SECOP I.' },
   { key:'secop1_historico', label:'SECOP I · Procesos históricos', group:'SECOP I', desc:'Registros históricos de SECOP I.' },
+  { key:'secop2_proveedores', label:'SECOP II · Proveedores registrados', group:'SECOP II', desc:'Información básica de proveedores registrados.' },
+  { key:'secop2_rubros', label:'SECOP II · Rubros presupuestales', group:'SECOP II', desc:'Rubros y posiciones presupuestales asociados a compromisos.' },
+  { key:'secop2_compromisos', label:'SECOP II · Compromisos presupuestales', group:'SECOP II', desc:'Compromisos presupuestales vinculados a contratos.' },
+  { key:'secop2_garantias', label:'SECOP II · Garantías', group:'SECOP II', desc:'Garantías publicadas en SECOP II.' },
+  { key:'secop2_facturas', label:'SECOP II · Facturas', group:'SECOP II', desc:'Facturas y registros de pago publicados.' },
+  { key:'secop2_paa', label:'SECOP II · Plan Anual de Adquisiciones', group:'Planeación', desc:'Encabezados de planes anuales de adquisiciones.' },
+  { key:'secop2_paa_detalle', label:'SECOP II · PAA detalle', group:'Planeación', desc:'Detalle de las adquisiciones planeadas.' },
+  { key:'secop1_proponentes', label:'SECOP I · Proponentes', group:'SECOP I', desc:'Proponentes y calificaciones por proceso.' },
+  { key:'secop1_adiciones', label:'SECOP I · Adiciones', group:'SECOP I', desc:'Adiciones en valor y plazo de contratos.' },
+  { key:'secop1_sanciones', label:'SECOP I · Multas y sanciones', group:'SECOP I', desc:'Registros de multas y sanciones publicados.' },
+  { key:'secop1_paa', label:'SECOP I · Plan Anual de Adquisiciones', group:'Planeación', desc:'Encabezados de planes anuales de SECOP I.' },
+  { key:'tvec_ordenes', label:'TVEC · Órdenes de compra consolidadas', group:'TVEC', desc:'Compras por acuerdos marco en la Tienda Virtual del Estado.' },
+  { key:'tvec_items', label:'TVEC · Ítems de órdenes de compra', group:'TVEC', desc:'Detalle de ítems relacionados con órdenes de compra.' },
   { key:'integrado', label:'SECOP integrado · Procesos con contrato', group:'Integrado', desc:'Procesos SECOP I y II que finalizaron con contrato.' }
 ];
 
