@@ -29,11 +29,17 @@ Nunca escribas estas claves en el código ni las subas al repositorio.
 
 ## Rutas
 
+- `GET /api/catalogo`: lista los conjuntos de datos públicos incorporados a VIGILA.
+- `GET /api/datos?dataset=...`: consulta registros originales de un conjunto incluido en la allowlist.
 - `GET /api/buscar`: consulta procesos de SECOP II.
 - `GET /api/proceso?id=...`: detalle de proceso y contrato asociado.
 - `GET /api/entidad?q=...`: resumen de contratación de una entidad.
 - `GET /api/contratista?q=...`: resumen de contratos de un proveedor.
 - `POST /api/analizar`: explicación básica o análisis con Claude.
+
+## Cobertura de datos
+
+La rama de rediseño incorpora un catálogo inicial de conjuntos de SECOP I, SECOP II y TVEC. Consulta `docs/ARQUITECTURA-VIGILA.md` para el inventario de identificadores y las fases de ampliación. El explorador presenta los campos originales de cada conjunto; los conjuntos no comparten necesariamente el mismo esquema.
 
 ## Funciones de la interfaz
 
