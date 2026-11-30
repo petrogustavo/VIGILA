@@ -617,8 +617,8 @@ function viewEntidad(params) {
           <h2>Procesos recientes</h2>
           ${data.procesos.map(cardProceso).join('')}
         </section>
-        <script></script>
       `;
+      wireProcessActions(box);
     } catch (err) {
       box.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
     }
