@@ -4,12 +4,13 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <meta name="theme-color" content="#f7f8f5" />
-<title>VIGILA — Contratación pública, a la vista</title>
+<title>VIGILA — Observatorio ciudadano de contratación pública</title>
 <meta name="description" content="Explora, entiende y sigue la contratación pública de Colombia con información abierta de SECOP." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;450;500;550;600;650;700;750;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="/css/styles.css" />
+<link rel="stylesheet" href="/css/redesign.css" />
 </head>
 <body>
 <header class="topbar">
@@ -17,15 +18,15 @@
     <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
     <span class="brand-name">VIGILA<span class="brand-period">.</span></span>
     <span class="brand-divider"></span>
-    <span class="brand-caption">Contratación pública</span>
+    <span class="brand-caption">Observatorio ciudadano</span>
   </a>
   <nav class="topnav" aria-label="Navegación principal">
-    <a href="#/buscar">Explorar</a>
+    <a href="#/datos">Datos SECOP</a>
+    <a href="#/buscar">Procesos</a>
     <a href="#/entidad">Entidades</a>
-    <a href="#/contratista">Contratistas</a>
-    <a href="#/alertas">Radar</a>
+    <a href="#/contratista">Proveedores</a>
+    <a href="#/alertas">Mis vigilancias</a>
     <a href="#/comparar" id="compare-nav">Comparar</a>
-    <a href="#/acerca" class="nav-about">Cómo funciona</a>
   </nav>
   <div class="topbar-actions">
     <button class="skeleton-toggle" id="skeleton-toggle" type="button" role="switch" aria-checked="true" aria-label="Activar esqueletos de carga" title="Activar o desactivar esqueletos de carga"><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="skeleton-toggle-label">Esqueletos</span></button>
@@ -33,7 +34,7 @@
       <span class="theme-toggle-icon" id="theme-toggle-icon" aria-hidden="true">☾</span>
       <span class="theme-toggle-label" id="theme-toggle-label">Oscuro</span>
     </button>
-    <a class="topbar-cta" href="#/buscar">Ir a explorar <span aria-hidden="true">↗</span></a>
+    <a class="topbar-cta" href="#/datos">Explorar datos <span aria-hidden="true">↗</span></a>
   </div>
 </header>
 <main id="app" class="app" tabindex="-1"></main>
