@@ -256,6 +256,7 @@ function viewHome() {
     const q = new FormData(e.target).get('q');
     location.hash = `#/buscar?q=${encodeURIComponent(q)}`;
   });
+  updateCompareNav();
   document.querySelectorAll('.chip[data-q]').forEach((chip) => {
     chip.addEventListener('click', () => {
       location.hash = `#/buscar?q=${encodeURIComponent(chip.dataset.q)}`;
@@ -616,6 +617,7 @@ function viewEntidad(params) {
           <h2>Procesos recientes</h2>
           ${data.procesos.map(cardProceso).join('')}
         </section>
+        <script></script>
       `;
     } catch (err) {
       box.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
