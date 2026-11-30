@@ -203,6 +203,26 @@ function render() {
 
 // ---------------- Vistas ----------------
 
+
+function skeletonMarkup(type = 'cards', count = 3) {
+  const line = (width = '100%') => `<span class="skeleton-line" style="--skeleton-width:${width}"></span>`;
+  if (type === 'stats') return `<div class="skeleton-stats" aria-hidden="true">${Array.from({length:3},()=>`<div class="skeleton-stat"><span class="skeleton-line" style="--skeleton-width:55%"></span><span class="skeleton-line skeleton-line-lg" style="--skeleton-width:72%"></span><span class="skeleton-line" style="--skeleton-width:42%"></span></div>`).join('')}</div><div class="skeleton-panel" aria-hidden="true"><span class="skeleton-line" style="--skeleton-width:38%"></span>${Array.from({length:5},(_,i)=>`<div class="skeleton-chart-row">${line('24%')}<span class="skeleton-track"><i style="width:${82-i*11}%"></i></span>${line('8%')}</div>`).join('')}</div>`;
+  if (type === 'detail') return `<div class="skeleton-detail" aria-hidden="true"><div class="skeleton-heading">${line('22%')}${line('78%')}${line('36%')}</div><div class="skeleton-panel"><span class="skeleton-line" style="--skeleton-width:20%"></span><div class="skeleton-stats">${Array.from({length:4},()=>`<div class="skeleton-stat">${line('45%')}${line('78%')}</div>`).join('')}</div></div><div class="skeleton-panel">${line('28%')}${line('96%')}${line('88%')}${line('72%')}</div></div>`;
+  if (type === 'compare') return `<div class="skeleton-compare" aria-hidden="true">${Array.from({length:Math.max(2,count)},()=>`<div class="skeleton-panel">${line('45%')}${line('88%')}${line('72%')}${line('94%')}${line('64%')}</div>`).join('')}</div>`;
+  return `<div class="skeleton-list" aria-hidden="true">${Array.from({length:count},()=>`<div class="skeleton-card"><div class="skeleton-card-head">${line('22%')}${line('38%')}</div>${line('92%')}${line('76%')}<div class="skeleton-card-foot">${line('18%')}${line('24%')}${line('16%')}</div></div>`).join('')}</div>`;
+}
+
+function showSkeleton(target, type = 'cards', count = 3, label = 'Cargando información') {
+  if (!target) return;
+  target.setAttribute('aria-busy', 'true');
+  target.setAttribute('aria-label', label);
+  target.innerHTML = `<div class="skeleton-loading">${skeletonMarkup(type, count)}<span class="sr-only">${label}…</span></div>`;
+}
+
+function clearSkeleton(target) {
+  if (target) target.removeAttribute('aria-busy');
+}
+
 function viewHome() {
   app.innerHTML = `
     <section class="hero hero-live">
@@ -305,6 +325,7 @@ function viewHome() {
       });
       const top = Object.entries(departments).sort((a,b) => b[1]-a[1]).slice(0,5);
       const max = Math.max(1, ...top.map(([,count]) => count));
+      clearSkeleton(box);
       box.innerHTML = `
         <div class="pulse-stat-grid">
           <div class="pulse-stat"><small>Registros consultados</small><strong>${rows.length}</strong><span>procesos recientes</span></div>
@@ -348,9 +369,10 @@ function viewBuscar(params) {
         </div>
       </div>
     </details>
-    <div id="results"><div class="loading">Buscando en SECOP II…</div></div>
+    <div id="results"></div>
   `;
 
+  showSkeleton(document.getElementById('results'), 'cards', 4, 'Buscando procesos en SECOP II');
   const form = document.getElementById('search-form');
   form.addEventListener('submit', (e) => {
     e.preventDefault();
@@ -388,6 +410,7 @@ function viewBuscar(params) {
 
   function renderResults(data) {
     const box = document.getElementById('results');
+    clearSkeleton(box);
     if (!data.resultados || data.resultados.length === 0) {
       box.innerHTML = `<div class="loading">No se encontraron procesos con esos criterios. Intenta con otras palabras o quita filtros.</div>`;
       return;
@@ -441,7 +464,8 @@ function cardProceso(p) {
 }
 
 async function viewProceso(id) {
-  app.innerHTML = `<div class="loading">Cargando expediente…</div>`;
+  app.innerHTML = skeletonMarkup('detail');
+  app.setAttribute('aria-busy', 'true');
   let data;
   try {
     data = await api(`/api/proceso?id=${encodeURIComponent(id)}`);
@@ -449,6 +473,7 @@ async function viewProceso(id) {
     app.innerHTML = `<div class="error-box">No se pudo cargar el expediente: ${esc(err.message)}</div>`;
     return;
   }
+  app.removeAttribute('aria-busy');
   const { proceso, contrato, cronologia } = data;
 
   app.innerHTML = `
@@ -596,9 +621,10 @@ function viewContratista(params) {
 
   async function loadPerfilContratista(q) {
     const box = document.getElementById('perfil-contratista');
-    box.innerHTML = `<div class="loading">Consultando contratos en SECOP II…</div>`;
+    showSkeleton(box, 'cards', 3, 'Consultando contratos en SECOP II');
     try {
       const data = await api(`/api/contratista?q=${encodeURIComponent(q)}`);
+      clearSkeleton(box);
       box.innerHTML = `
         <section class="section">
           <h2>${esc(q)}</h2>
@@ -651,7 +677,7 @@ function viewEntidad(params) {
 
   async function loadPerfilEntidad(q) {
     const box = document.getElementById('perfil-entidad');
-    box.innerHTML = `<div class="loading">Consultando procesos en SECOP II…</div>`;
+    showSkeleton(box, 'cards', 3, 'Consultando procesos en SECOP II');
     try {
       const data = await api(`/api/entidad?q=${encodeURIComponent(q)}`);
       box.innerHTML = `
@@ -781,8 +807,9 @@ async function viewComparar() {
       <p>Contrasta hasta tres procesos con los campos publicados en SECOP II.</p>
     </section>
     <div class="compare-toolbar"><span class="meta" id="compare-status">${ids.length} de 3 procesos seleccionados</span><div class="process-actions"><button class="btn-quiet" id="export-compare" type="button">↓ Guardar comparación PDF</button><button class="btn-quiet" id="clear-compare" type="button">Limpiar selección</button></div></div>
-    <div id="compare-content"><div class="loading">Preparando comparación…</div></div>
+    <div id="compare-content"></div>
   `;
+  showSkeleton(document.getElementById('compare-content'), 'compare', Math.max(2, ids.length), 'Preparando comparación');
   document.getElementById('export-compare').addEventListener('click', () => window.print());
   document.getElementById('clear-compare').addEventListener('click', () => {
     writeStore(STORAGE_KEYS.compare, []);
@@ -797,6 +824,7 @@ async function viewComparar() {
     try { return (await api(`/api/proceso?id=${encodeURIComponent(id)}`)); }
     catch (error) { return { error: error.message, proceso: { idProceso: id } }; }
   }));
+  clearSkeleton(document.getElementById('compare-content'));
   const items = results.map(result => ({ ...(result.proceso || {}), contrato: result.contrato, error: result.error }));
   const fields = [
     ['Entidad','entidad'],['Objeto','objeto'],['Departamento','departamento'],['Ciudad','ciudad'],
