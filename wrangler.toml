@@ -1,3 +1,7 @@
 name = "vigila"
-compatibility_date = "2024-09-23"
-pages_build_output_dir = "./public"
+main = "./worker/index.js"
+compatibility_date = "2026-11-29"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
