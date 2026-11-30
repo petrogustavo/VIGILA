@@ -573,12 +573,12 @@ html,body{background:var(--bg);color:var(--ink)}
 .feed-search{max-width:none;margin:18px 0 14px}
 .feed-caption{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 2px 12px;color:var(--muted);font-size:.76rem}
 .compact-feed{display:flex;flex-direction:column;gap:7px}
-.compact-row{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:88px;padding:14px 17px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);text-decoration:none;box-shadow:none;content-visibility:auto;contain-intrinsic-size:92px;transition:border-color .15s ease,background .15s ease}
+.compact-row{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);text-decoration:none;box-shadow:none;content-visibility:auto;contain-intrinsic-size:76px;transition:border-color .15s ease,background .15s ease}
 .compact-row:hover{border-color:#a9c8a9;background:var(--paper-soft)}
 .compact-row-main{min-width:0;flex:1}
 .compact-row-top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:5px}
 .compact-row-id{color:var(--muted);font-size:.68rem;font-variant-numeric:tabular-nums}
-.compact-row-main h3{margin:0;color:var(--ink);font-size:.91rem;line-height:1.35;font-weight:650;letter-spacing:-.015em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.compact-row-main h3{margin:0;color:var(--ink);font-size:.91rem;line-height:1.35;font-weight:650;letter-spacing:-.015em;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
 .compact-row-main p{margin:5px 0 0;color:var(--muted);font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .compact-row-side{flex:0 0 190px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;text-align:right}
 .compact-row-side strong{font-size:.84rem;font-weight:700;font-variant-numeric:tabular-nums}
