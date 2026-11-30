@@ -606,3 +606,11 @@ html,body{background:var(--bg);color:var(--ink)}
  .compact-row-main p{white-space:normal;line-height:1.4}
  .feed-caption{font-size:.68rem}
 }
+
+.raw-source-details{margin-top:10px;padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:var(--paper-soft)}
+.raw-source-details summary{cursor:pointer;color:var(--ink);font-size:.82rem;font-weight:650}
+.raw-source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}
+.raw-source-field{min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+.raw-source-field .label{display:block;margin-bottom:5px;color:var(--muted);font-size:.67rem;overflow-wrap:anywhere}
+.raw-source-field .value{display:block;color:var(--ink);font-size:.77rem;overflow-wrap:anywhere;white-space:pre-wrap}
+@media(max-width:650px){.raw-source-grid{grid-template-columns:1fr}}
