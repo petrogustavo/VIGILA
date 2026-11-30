@@ -9,6 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;450;500;550;600;650;700;750;800&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{colors:{ink:"#17221c",paper:"#ffffff",canvas:"#f6f7f5",signal:"#b8ed6b",forest:"#173c2c"},fontFamily:{sans:["Geist","ui-sans-serif","system-ui"]}}}}</script>
 <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
@@ -16,24 +18,21 @@
   <a href="#/" class="brand" aria-label="VIGILA, inicio">
     <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
     <span class="brand-name">VIGILA<span class="brand-period">.</span></span>
-    <span class="brand-divider"></span>
-    <span class="brand-caption">Contratación pública</span>
   </a>
   <nav class="topnav" aria-label="Navegación principal">
-    <a href="#/datos">Datos abiertos</a>
+    <a href="#/datos">Explorar</a>
     <a href="#/entidad">Entidades</a>
     <a href="#/contratista">Contratistas</a>
-    <a href="#/alertas">Mis vigilancias</a>
+    <a href="#/alertas">Seguimiento</a>
     <a href="#/comparar" id="compare-nav">Comparar</a>
-    <a href="#/acerca" class="nav-about">Cómo funciona</a>
   </nav>
   <div class="topbar-actions">
-    <button class="skeleton-toggle" id="skeleton-toggle" type="button" role="switch" aria-checked="true" aria-label="Activar esqueletos de carga" title="Activar o desactivar esqueletos de carga"><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="skeleton-toggle-label">Esqueletos</span></button>
-    <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Cambiar a modo oscuro" aria-pressed="false" title="Cambiar tema">
-      <span class="theme-toggle-icon" id="theme-toggle-icon" aria-hidden="true">☾</span>
+    <button class="theme-toggle" id="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Cambiar a modo oscuro" title="Cambiar tema">
+      <span class="theme-toggle-icon" id="theme-toggle-icon" aria-hidden="true"><i data-lucide="moon"></i></span>
       <span class="theme-toggle-label" id="theme-toggle-label">Oscuro</span>
+      <span class="theme-switch-track" aria-hidden="true"><span class="theme-switch-thumb"></span></span>
     </button>
-    <a class="topbar-cta" href="#/buscar">Ir a explorar <span aria-hidden="true">↗</span></a>
+    <a class="topbar-cta" href="#/datos"><i data-lucide="search"></i><span>Buscar procesos</span></a>
   </div>
 </header>
 <main id="app" class="app" tabindex="-1"></main>
