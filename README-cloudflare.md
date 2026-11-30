@@ -31,14 +31,22 @@ Nunca escribas estas claves en el código ni las subas al repositorio.
 
 - `GET /api/buscar`: consulta procesos de SECOP II.
 - `GET /api/proceso?id=...`: detalle de proceso y contrato asociado.
+- `GET /api/datasets?dataset=...&q=...&page=...`: explorador genérico de conjuntos oficiales de Datos Abiertos, con metadatos de columnas, paginación y carga incremental.
 - `GET /api/entidad?q=...`: resumen de contratación de una entidad.
 - `GET /api/contratista?q=...`: resumen de contratos de un proveedor.
 - `POST /api/analizar`: explicación básica o análisis con Claude.
+
+## Explorador de datos abiertos
+
+La sección `#/datos` consulta registros originales de conjuntos publicados por Colombia Compra Eficiente en datos.gov.co. El catálogo integrado incluye SECOP I (procesos, histórico, proponentes, adiciones, multas/sanciones y PAA), SECOP II (procesos, contratos, proveedores, adiciones, contactos, rubros, compromisos, garantías, facturas y PAA), SECOP Integrado y TVEC (órdenes e ítems). Cada conjunto se consulta con su identificador oficial de Socrata; la interfaz muestra campos del registro, JSON original, enlace al conjunto y fecha/hora de consulta.
+
+La búsqueda general usa el parámetro de texto `$q` de Socrata. Los resultados se consultan en páginas de 30 registros o mediante carga incremental al desplazarse. El portal de datos abiertos puede imponer límites de consulta y disponibilidad; VIGILA no descarga masivamente las bases ni promete que la fuente esté siempre disponible. La vista pública del expediente y sus documentos se siguen verificando en la plataforma oficial.
 
 ## Funciones de la interfaz
 
 - Comparador local de hasta tres procesos: selecciona procesos desde resultados y contrasta los campos devueltos por SECOP II.
 - Radar de seguimiento: guarda procesos en el navegador y compara manualmente sus datos con una consulta posterior.
+- Bitácora local de veeduría por proceso: lista de verificación y notas de revisión guardadas en el navegador, sin sincronización ni envío a entidades.
 - Pulso de contratación: muestra una muestra de los 20 procesos recientes devueltos por la API, con agregados limitados a esa muestra.
 - Ficha de proceso imprimible: permite guardar la ficha visible como PDF desde el navegador y abrir el expediente oficial para descargar los documentos originales.
 
