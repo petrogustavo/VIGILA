@@ -36,15 +36,20 @@ function readStore(key, fallback = []) {
 function writeStore(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (_) { return false; }
 }
-function processSnapshot(p) {
+function processSnapshot(p, contrato = null) {
   return {
     estado: p.estado || null,
     valorEstimado: p.valorEstimado || null,
     valorAdjudicado: p.valorAdjudicado || null,
-    proveedor: p.proveedorAdjudicado || null,
-    nitProveedor: p.nitProveedorAdjudicado || null,
+    proveedor: p.proveedorAdjudicado || contrato?.proveedor || null,
+    nitProveedor: p.nitProveedorAdjudicado || contrato?.nitProveedor || null,
     fechaAdjudicacion: p.fechaAdjudicacion || null,
     modalidad: p.modalidad || null,
+    valorContrato: contrato?.valorContrato || null,
+    valorPagado: contrato?.valorPagado || null,
+    estadoContrato: contrato?.estado || null,
+    fechaInicioContrato: contrato?.fechaInicio || null,
+    fechaFinContrato: contrato?.fechaFin || null,
   };
 }
 function saveTracked(p) {
@@ -735,9 +740,9 @@ async function viewAlertas() {
         try {
           const data = await api(`/api/proceso?id=${encodeURIComponent(item.id)}`);
           const p = data.proceso || {};
-          const current = processSnapshot(p);
+          const current = processSnapshot(p, data.contrato);
           const previous = item.snapshot || {};
-          const labels = { estado:'Estado', valorEstimado:'Valor estimado', valorAdjudicado:'Valor adjudicado', proveedor:'Proveedor adjudicado', nitProveedor:'NIT del proveedor', fechaAdjudicacion:'Fecha de adjudicación', modalidad:'Modalidad' };
+          const labels = { estado:'Estado', valorEstimado:'Valor estimado', valorAdjudicado:'Valor adjudicado', proveedor:'Proveedor adjudicado', nitProveedor:'NIT del proveedor', fechaAdjudicacion:'Fecha de adjudicación', modalidad:'Modalidad', valorContrato:'Valor del contrato', valorPagado:'Valor pagado', estadoContrato:'Estado del contrato', fechaInicioContrato:'Inicio del contrato', fechaFinContrato:'Fin del contrato' };
           const changes = [];
           for (const [key,label] of Object.entries(labels)) {
             const before = previous[key] == null ? '' : String(previous[key]);
@@ -775,9 +780,10 @@ async function viewComparar() {
       <h1>Comparador de procesos</h1>
       <p>Contrasta hasta tres procesos con los campos publicados en SECOP II.</p>
     </section>
-    <div class="compare-toolbar"><span class="meta" id="compare-status">${ids.length} de 3 procesos seleccionados</span><button class="btn-quiet" id="clear-compare" type="button">Limpiar selección</button></div>
+    <div class="compare-toolbar"><span class="meta" id="compare-status">${ids.length} de 3 procesos seleccionados</span><div class="process-actions"><button class="btn-quiet" id="export-compare" type="button">↓ Guardar comparación PDF</button><button class="btn-quiet" id="clear-compare" type="button">Limpiar selección</button></div></div>
     <div id="compare-content"><div class="loading">Preparando comparación…</div></div>
   `;
+  document.getElementById('export-compare').addEventListener('click', () => window.print());
   document.getElementById('clear-compare').addEventListener('click', () => {
     writeStore(STORAGE_KEYS.compare, []);
     updateCompareNav();
@@ -796,6 +802,8 @@ async function viewComparar() {
     ['Entidad','entidad'],['Objeto','objeto'],['Departamento','departamento'],['Ciudad','ciudad'],
     ['Modalidad','modalidad'],['Estado','estado'],['Valor estimado','valorEstimado',true],
     ['Valor adjudicado','valorAdjudicado',true],['Contratista','proveedorAdjudicado'],
+    ['Valor del contrato','contrato.valorContrato',true],['Valor pagado','contrato.valorPagado',true],
+    ['Estado del contrato','contrato.estado'],['Fecha de inicio','contrato.fechaInicio'],['Fecha de fin','contrato.fechaFin'],
     ['Fecha de publicación','fechaPublicacion'],['Fecha de adjudicación','fechaAdjudicacion']
   ];
   document.getElementById('compare-content').innerHTML = `
@@ -805,7 +813,7 @@ async function viewComparar() {
         <div class="compare-column">
           <div class="compare-column-head"><span class="section-kicker">Proceso ${esc(item.idProceso || 'N/D')}</span><h3>${esc(item.objeto || 'No disponible')}</h3><a href="#/proceso/${encodeURIComponent(item.idProceso)}">Abrir expediente ↗</a><button class="btn-quiet" type="button" data-remove-compare="${esc(item.idProceso)}">Quitar</button></div>
           ${fields.map(([label,key,money]) => {
-            const value = key === 'proveedorAdjudicado' ? (item.contrato?.proveedor || item[key]) : item[key];
+            const value = key.startsWith('contrato.') ? key.split('.').slice(1).reduce((obj, part) => obj?.[part], item.contrato) : (key === 'proveedorAdjudicado' ? (item.contrato?.proveedor || item[key]) : item[key]);
             return `<div class="compare-value">${money ? fmtCOP(value) : esc(value || 'Sin dato')}</div>`;
           }).join('')}
           ${item.error ? `<p class="error-box">${esc(item.error)}</p>` : ''}
