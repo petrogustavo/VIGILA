@@ -594,7 +594,9 @@ async function viewProceso(id) {
     window.addEventListener('afterprint', () => { document.title = previousTitle; }, { once: true });
   });
 
-  initVeeduriaPanel(proceso);\n\n  document.getElementById('btn-analizar').addEventListener('click', async (e) => {
+  initVeeduriaPanel(proceso);
+
+  document.getElementById('btn-analizar').addEventListener('click', async (e) => {
     e.target.disabled = true;
     e.target.textContent = 'Analizando…';
     const box = document.getElementById('analisis-resultado');
@@ -1048,8 +1050,7 @@ function viewAcerca() {
       <p>El análisis con IA se genera automáticamente a partir de estos mismos datos públicos y usa un lenguaje
       prudente: nunca afirma que existe corrupción, fraude o irregularidad; solo señala datos que podrían ser
       relevantes para que el ciudadano los revise por su cuenta.</p>
-      <p class="meta">Cobertura actual: SECOP II (procesos y contratos electrónicos desde 2015). Ver el README del
-      proyecto para el estado de la integración con SECOP I y la Tienda Virtual del Estado Colombiano.</p>
+      <p class="meta">Cobertura de consulta: conjuntos públicos seleccionados de SECOP I, SECOP II, SECOP Integrado y TVEC. La ficha transaccional y los documentos completos siguen en las plataformas oficiales.</p>
     </section>
   `;
 }
