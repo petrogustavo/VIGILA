@@ -612,16 +612,15 @@ function viewContratista(params) {
         </section>
         <section class="section">
           <h2>Contratos recientes</h2>
-          ${data.contratos.map((c) => `
-            <article class="card">
-              <h3>${esc(c.objeto || 'Objeto no disponible')}</h3>
-              <div class="meta">${esc(c.entidad)} · Firmado: ${fmtFecha(c.fechaFirma)}</div>
-              <div class="value">${fmtCOP(c.valorContrato)}</div>
-              ${c.idProceso ? `<div class="card-actions"><a class="btn-link" href="#/proceso/${encodeURIComponent(c.idProceso)}">Ver expediente</a></div>` : ''}
-            </article>
-          `).join('')}
+          ${data.contratos.map((c) => cardProceso({
+            idProceso: c.idProceso, objeto: c.objeto, entidad: c.entidad, ciudad: c.ciudad,
+            departamento: c.departamento, valorEstimado: c.valorContrato, valorAdjudicado: c.valorContrato,
+            estado: c.estado, modalidad: c.modalidad, fechaPublicacion: c.fechaFirma,
+            proveedorAdjudicado: c.proveedor, nitProveedorAdjudicado: c.nitProveedor, urlProceso: c.urlProceso
+          })).join('')}
         </section>
       `;
+      wireProcessActions(box);
     } catch (err) {
       box.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
     }
