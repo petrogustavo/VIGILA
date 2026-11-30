@@ -199,17 +199,26 @@ function render() {
 
 function viewHome() {
   app.innerHTML = `
-    <section class="hero">
-      <span class="eyebrow">Veeduría ciudadana · Colombia</span>
-      <h1>Lo público merece estar <em>a la vista.</em></h1>
-      <p>Explora la contratación del Estado, sigue el rastro de los recursos y entiende la información de SECOP sin perderte en los datos.</p>
-      <form id="home-search" class="search-box">
-        <input type="text" name="q" placeholder="Busca contratos, obras, compras o servicios…" aria-label="Qué quieres investigar" />
-        <button type="submit">Explorar <span aria-hidden="true">↗</span></button>
-      </form>
-      <div class="chips" aria-label="Búsquedas sugeridas">
-        ${EJEMPLOS.map((e) => `<button type="button" class="chip" data-q="${esc(e)}">${esc(e)}</button>`).join('')}
+    <section class="hero hero-live">
+      <div class="hero-main">
+        <span class="eyebrow">Veeduría ciudadana · Colombia</span>
+        <h1>Lo público merece estar <em>a la vista.</em></h1>
+        <p>Los datos de contratación del Estado, convertidos en herramientas para entender, comparar y hacer seguimiento.</p>
+        <form id="home-search" class="search-box">
+          <input type="text" name="q" placeholder="Busca contratos, obras, compras o servicios…" aria-label="Qué quieres investigar" />
+          <button type="submit">Explorar <span aria-hidden="true">↗</span></button>
+        </form>
+        <div class="chips" aria-label="Búsquedas sugeridas">
+          ${EJEMPLOS.map((e) => `<button type="button" class="chip" data-q="${esc(e)}">${esc(e)}</button>`).join('')}
+        </div>
       </div>
+      <aside class="hero-art" aria-label="Datos públicos en movimiento">
+        <div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
+        <div class="art-core"><span class="art-mark">V.</span><strong>DATOS<br/>ABIERTOS</strong><small>SECOP II · COLOMBIA</small></div>
+        <span class="art-tag tag-top">01 / EXPLORAR</span>
+        <span class="art-tag tag-bottom">02 / COMPARAR</span>
+        <span class="art-spark spark-one">✳</span><span class="art-spark spark-two">+</span>
+      </aside>
     </section>
 
     <section class="home-intro">
@@ -241,6 +250,19 @@ function viewHome() {
       </a>
     </section>
 
+    <section class="insight-panel" id="home-pulse">
+      <div class="insight-heading">
+        <div><span class="section-kicker">Una ventana a los datos</span><h2>El pulso de la contratación.</h2><p>Una muestra de los procesos publicados más recientemente en SECOP II.</p></div>
+        <span class="freshness"><i></i> Consulta al abrir</span>
+      </div>
+      <div id="pulse-content" class="pulse-content"><div class="pulse-loading"><span></span><span></span><span></span></div><p>Consultando la fuente pública…</p></div>
+      <p class="insight-footnote">La muestra refleja solo los registros devueltos por esta consulta. No representa el total de la contratación pública colombiana.</p>
+    </section>
+    <section class="feature-strip">
+      <a href="#/comparar" class="feature-link"><span class="feature-symbol">⇄</span><span><strong>Compara procesos</strong><small>Contrasta valores, entidades y modalidades.</small></span><b>↗</b></a>
+      <a href="#/alertas" class="feature-link"><span class="feature-symbol">◎</span><span><strong>Activa tu radar</strong><small>Guarda procesos y revisa cambios publicados.</small></span><b>↗</b></a>
+      <a href="#/acerca" class="feature-link"><span class="feature-symbol">✳</span><span><strong>Investiga con contexto</strong><small>Conoce las fuentes y los límites de los datos.</small></span><b>↗</b></a>
+    </section>
     <section class="section" style="margin-top:18px;">
       <span class="section-kicker">Transparencia ante todo</span>
       <h2 style="margin-top:9px;">Datos para investigar, no para prejuzgar.</h2>
@@ -257,11 +279,41 @@ function viewHome() {
     location.hash = `#/buscar?q=${encodeURIComponent(q)}`;
   });
   updateCompareNav();
+  loadHomePulse();
   document.querySelectorAll('.chip[data-q]').forEach((chip) => {
     chip.addEventListener('click', () => {
       location.hash = `#/buscar?q=${encodeURIComponent(chip.dataset.q)}`;
     });
   });
+
+  async function loadHomePulse() {
+    const box = document.getElementById('pulse-content');
+    try {
+      const data = await api('/api/buscar?page=1&pageSize=20');
+      const rows = data.resultados || [];
+      const amount = rows.reduce((sum, row) => sum + (Number(row.valorEstimado || row.valorAdjudicado) || 0), 0);
+      const departments = {};
+      rows.forEach(row => {
+        const name = row.departamento || 'Sin departamento informado';
+        departments[name] = (departments[name] || 0) + 1;
+      });
+      const top = Object.entries(departments).sort((a,b) => b[1]-a[1]).slice(0,5);
+      const max = Math.max(1, ...top.map(([,count]) => count));
+      box.innerHTML = `
+        <div class="pulse-stat-grid">
+          <div class="pulse-stat"><small>Registros consultados</small><strong>${rows.length}</strong><span>procesos recientes</span></div>
+          <div class="pulse-stat"><small>Suma estimada</small><strong>${fmtCOP(amount)}</strong><span>solo esta muestra</span></div>
+          <div class="pulse-stat"><small>Departamentos</small><strong>${Object.keys(departments).length}</strong><span>con datos en la muestra</span></div>
+        </div>
+        <div class="department-chart"><div class="chart-title"><strong>Distribución territorial</strong><span>Procesos por departamento · muestra visible</span></div>
+          ${top.map(([name,count]) => `<div class="department-row"><span>${esc(name)}</span><div class="department-track"><i style="width:${Math.round(count/max*100)}%"></i></div><b>${count}</b></div>`).join('') || '<p class="meta">No hay departamentos disponibles en esta consulta.</p>'}
+        </div>
+        <div class="pulse-source">Fuente: ${esc(data.fuente || 'SECOP II · Datos Abiertos Colombia')} · Consultado ${new Date().toLocaleTimeString('es-CO',{hour:'2-digit',minute:'2-digit'})}</div>
+      `;
+    } catch (error) {
+      box.innerHTML = `<div class="pulse-error">No pudimos consultar los datos en este momento. Puedes seguir explorando desde el buscador. <a href="#/buscar">Abrir buscador ↗</a></div>`;
+    }
+  }
 }
 
 function viewBuscar(params) {
