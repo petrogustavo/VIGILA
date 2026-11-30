@@ -208,7 +208,7 @@ function render() {
   const { route, params } = parseHash();
   if (route === '/' ) return viewHome();
   if (route === '/buscar') return viewBuscar(params);
-  if (route === '/datos') return viewDatos(params);
+  if (route === '/datos') return viewBuscar(params);
   if (route.startsWith('/proceso/')) return viewProceso(decodeURIComponent(route.split('/proceso/')[1]));
   if (route === '/contratista') return viewContratista(params);
   if (route === '/entidad') return viewEntidad(params);
@@ -324,13 +324,13 @@ function viewHome() {
   document.getElementById('home-search').addEventListener('submit', (e) => {
     e.preventDefault();
     const q = new FormData(e.target).get('q');
-    location.hash = `#/datos?q=${encodeURIComponent(q)}`;
+    location.hash = `#/buscar?q=${encodeURIComponent(q)}`;
   });
   updateCompareNav();
   loadHomePulse();
   document.querySelectorAll('.chip[data-q]').forEach((chip) => {
     chip.addEventListener('click', () => {
-      location.hash = `#/datos?q=${encodeURIComponent(chip.dataset.q)}`;
+      location.hash = `#/buscar?q=${encodeURIComponent(chip.dataset.q)}`;
     });
   });
 
@@ -367,128 +367,137 @@ function viewHome() {
 }
 
 function viewBuscar(params) {
-  const q = params.get('q') || '';
-  const page = parseInt(params.get('page') || '1', 10);
-
+  const q = (params.get('q') || '').trim();
   app.innerHTML = `
-    <form id="search-form" class="search-box">
-      <input type="text" name="q" value="${esc(q)}" placeholder="¿Qué quieres investigar?" />
+    <section class="page-heading compact-page-heading">
+      <span class="section-kicker">Explorador de contratación pública</span>
+      <h1>Procesos</h1>
+      <p>Busca procesos publicados en SECOP II. Abre cualquiera para consultar su expediente completo.</p>
+    </section>
+    <form id="search-form" class="search-box feed-search">
+      <input type="search" name="q" value="${esc(q)}" placeholder="Busca por objeto, entidad, palabra clave o número de proceso…" aria-label="Buscar procesos" />
       <button type="submit">Buscar</button>
     </form>
-    <details class="filters-wrap">
-      <summary style="cursor:pointer;color:var(--text-dim);font-size:0.85rem;margin-bottom:10px;">Filtros avanzados</summary>
-      <div class="filters" id="filters">
-        <div><label>Entidad</label><input name="entidad" value="${esc(params.get('entidad') || '')}" /></div>
-        <div><label>Departamento</label><input name="departamento" value="${esc(params.get('departamento') || '')}" /></div>
-        <div><label>NIT entidad</label><input name="nit" value="${esc(params.get('nit') || '')}" /></div>
-        <div><label>Modalidad</label><input name="modalidad" value="${esc(params.get('modalidad') || '')}" /></div>
-        <div><label>Estado</label><input name="estado" value="${esc(params.get('estado') || '')}" /></div>
-        <div><label>Año</label><input name="anio" type="number" value="${esc(params.get('anio') || '')}" /></div>
-        <div><label>Valor mínimo (COP)</label><input name="valorMin" type="number" value="${esc(params.get('valorMin') || '')}" /></div>
-        <div><label>Valor máximo (COP)</label><input name="valorMax" type="number" value="${esc(params.get('valorMax') || '')}" /></div>
-        <div class="filters-actions">
-          <button type="button" class="btn-secondary" id="clear-filters">Limpiar</button>
-          <button type="submit" class="primary" style="background:var(--accent);color:#06101f;border:none;border-radius:8px;padding:8px 16px;font-weight:700;">Aplicar filtros</button>
-        </div>
-      </div>
-    </details>
-    <div id="results"></div>
+    <div class="feed-caption"><span id="feed-count">Cargando procesos…</span><span>Información pública · SECOP II</span></div>
+    <div id="process-feed" class="compact-feed"></div>
   `;
-
-  showSkeleton(document.getElementById('results'), 'cards', 4, 'Buscando procesos en SECOP II');
   const form = document.getElementById('search-form');
-  form.addEventListener('submit', (e) => {
-    e.preventDefault();
-    submitSearch();
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const value = new FormData(form).get('q') || '';
+    location.hash = '#/buscar' + (value ? '?q=' + encodeURIComponent(value) : '');
   });
-  document.getElementById('filters').addEventListener('submit', (e) => {
-    e.preventDefault();
-    submitSearch();
+  mountInfiniteFeed({
+    box: document.getElementById('process-feed'),
+    endpoint: '/api/buscar',
+    query: q,
+    rows: data => data.resultados || [],
+    hasMore: (data, rows) => rows.length === (data.tamanoPagina || 20),
+    renderRow: renderProcessRow,
+    emptyTitle: 'No encontramos procesos',
+    emptyText: 'Prueba con el nombre de una entidad, el objeto del contrato, una palabra clave o el número del proceso.'
   });
-  document.getElementById('clear-filters').addEventListener('click', () => {
-    location.hash = `#/buscar?q=${encodeURIComponent(q)}`;
-  });
-
-  function submitSearch() {
-    const fd = new FormData(document.querySelector('.filters') ? document.getElementById('filters') : form);
-    const qVal = form.q.value;
-    const p = new URLSearchParams();
-    if (qVal) p.set('q', qVal);
-    for (const [k, v] of fd.entries()) if (v) p.set(k, v);
-    location.hash = `#/buscar?${p.toString()}`;
-  }
-
-  loadResults();
-
-  async function loadResults() {
-    const qs = new URLSearchParams(params);
-    qs.set('page', String(page));
-    try {
-      const data = await api(`/api/buscar?${qs.toString()}`);
-      renderResults(data);
-    } catch (err) {
-      clearSkeleton(document.getElementById('results'));
-      document.getElementById('results').innerHTML = `<div class="error-box">No se pudo consultar SECOP II: ${esc(err.message)}</div>`;
-    }
-  }
-
-  function renderResults(data) {
-    const box = document.getElementById('results');
-    clearSkeleton(box);
-    if (!data.resultados || data.resultados.length === 0) {
-      box.innerHTML = `<div class="loading">No se encontraron procesos con esos criterios. Intenta con otras palabras o quita filtros.</div>`;
-      return;
-    }
-    box.innerHTML = `
-      <p class="result-count">${data.resultados.length} resultados · página ${data.pagina} · fuente: ${esc(data.fuente)}</p>
-      <div class="results-overview"><div><span class="section-kicker">Lectura de resultados</span><strong>${data.resultados.length} procesos en esta página</strong><small>La muestra visible, no el total nacional.</small></div><div class="results-meter"><i style="width:${Math.min(100, data.resultados.length / data.tamanoPagina * 100)}%"></i></div></div>
-      ${(() => { const tracked = new Set(readStore(STORAGE_KEYS.tracked).map(x => x.id)); const compared = new Set(readStore(STORAGE_KEYS.compare)); return data.resultados.map(p => cardProceso(p, tracked, compared)).join(''); })()}
-      <div class="pagination">
-        ${page > 1 ? `<button class="btn-secondary" id="prev-page">← Anterior</button>` : ''}
-        ${data.resultados.length === data.tamanoPagina ? `<button class="btn-secondary" id="next-page">Siguiente →</button>` : ''}
-      </div>
-    `;
-    wireProcessActions(box);
-    const prev = document.getElementById('prev-page');
-    const next = document.getElementById('next-page');
-    if (prev) prev.addEventListener('click', () => gotoPage(page - 1));
-    if (next) next.addEventListener('click', () => gotoPage(page + 1));
-  }
-
-  function gotoPage(p) {
-    const qs = new URLSearchParams(params);
-    qs.set('page', String(p));
-    location.hash = `#/buscar?${qs.toString()}`;
-  }
 }
 
-function cardProceso(p, trackedIds = null, comparedIds = null) {
-  const badges = [];
-  if (p.estado) badges.push(`<span class="badge info">${esc(p.estado)}</span>`);
-  if (p.modalidad) badges.push(`<span class="badge">${esc(p.modalidad)}</span>`);
-  if (p.adjudicado === 'Si' || p.adjudicado === true) badges.push(`<span class="badge ok">Adjudicado</span>`);
-  const packed = encodeURIComponent(JSON.stringify(p));
-  const id = String(p.idProceso);
-  const isTracked = trackedIds ? trackedIds.has(id) : readStore(STORAGE_KEYS.tracked).some(x => x.id === id);
-  const isCompared = comparedIds ? comparedIds.has(id) : readStore(STORAGE_KEYS.compare).includes(id);
-  return `
-    <article class="card process-card" data-process-card="${packed}">
-      <div class="process-card-top"><span class="section-kicker">Proceso público</span><span class="process-id">${esc(p.idProceso || 'ID N/D')}</span></div>
+function renderProcessRow(p) {
+  const id = p.idProceso || p.idContrato || '';
+  return `<a class="compact-row process-compact-row" href="#/proceso/${encodeURIComponent(id)}">
+    <div class="compact-row-main">
+      <div class="compact-row-top"><span class="compact-row-id">${esc(id || 'Proceso público')}</span>${p.estado ? `<span class="compact-status">${esc(p.estado)}</span>` : ''}</div>
       <h3>${esc(p.objeto || 'Objeto no disponible')}</h3>
-      <div class="meta">${esc(p.entidad || 'Entidad no disponible')} · ${esc(p.ciudad || p.departamento || '')}</div>
-      <div class="value">${fmtCOP(p.valorEstimado || p.valorAdjudicado)}</div>
-      <div class="badges">${badges.join('')}</div>
-      <div class="meta">Publicado: ${fmtFecha(p.fechaPublicacion)}</div>
-      <div class="card-actions process-actions">
-        <a class="btn-link" href="#/proceso/${encodeURIComponent(p.idProceso)}">Abrir ficha ↗</a>
-        <button class="btn-quiet ${isCompared ? 'is-active' : ''}" type="button" data-compare-process>${isCompared ? '✓ En comparador' : '+ Comparar'}</button>
-        <button class="btn-quiet ${isTracked ? 'is-active' : ''}" type="button" data-track-process>${isTracked ? '✓ En seguimiento' : '☆ Seguir'}</button>
-      </div>
-    </article>
-  `;
+      <p>${esc(p.entidad || 'Entidad no disponible')}${p.departamento ? ' · ' + esc(p.departamento) : ''}</p>
+    </div>
+    <div class="compact-row-side"><strong>${fmtCOP(p.valorEstimado || p.valorAdjudicado || p.valorContrato)}</strong><span>${fmtFecha(p.fechaPublicacion || p.fechaFirma)}</span><span class="compact-open">Ver expediente ↗</span></div>
+  </a>`;
 }
 
-async function viewProceso(id) {
+function renderEntityRow(row) {
+  return `<a class="compact-row directory-row" href="#/entidad?q=${encodeURIComponent(row.entidad)}">
+    <div class="compact-row-main"><h3>${esc(row.entidad)}</h3><p>Entidad pública · SECOP II</p></div>
+    <div class="compact-row-side"><strong>${Number(row.procesos || 0).toLocaleString('es-CO')}</strong><span>procesos publicados</span><span class="compact-open">Consultar ↗</span></div>
+  </a>`;
+}
+
+function renderContractorDirectoryRow(row) {
+  return `<a class="compact-row directory-row" href="#/contratista?q=${encodeURIComponent(row.contratista)}">
+    <div class="compact-row-main"><h3>${esc(row.contratista)}</h3><p>${row.nit ? 'NIT ' + esc(row.nit) : 'Proveedor registrado en SECOP II'}</p></div>
+    <div class="compact-row-side"><strong>${Number(row.contratos || 0).toLocaleString('es-CO')}</strong><span>contratos publicados</span><span class="compact-open">Consultar ↗</span></div>
+  </a>`;
+}
+
+function renderContractRow(c) {
+  return renderProcessRow({
+    idProceso: c.idProceso, objeto: c.objeto, entidad: c.entidad,
+    departamento: c.departamento, valorContrato: c.valorContrato,
+    estado: c.estado, fechaFirma: c.fechaFirma, modalidad: c.modalidad
+  });
+}
+
+function mountInfiniteFeed({ box, endpoint, query = '', rows, hasMore, renderRow, emptyTitle, emptyText, onCount }) {
+  let page = 1;
+  let loading = false;
+  let more = true;
+  let total = 0;
+  const pageSize = 20;
+  const sentinel = document.createElement('div');
+  sentinel.className = 'feed-sentinel';
+  sentinel.innerHTML = '<span class="feed-loading">Cargando…</span>';
+  box.replaceChildren(sentinel);
+  const observer = 'IntersectionObserver' in window
+    ? new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) loadNext();
+      }, { rootMargin: '500px 0px' })
+    : null;
+
+  async function loadNext() {
+    if (loading || !more || !box.isConnected) return;
+    loading = true;
+    sentinel.innerHTML = '<span class="feed-loading">Cargando más resultados…</span>';
+    try {
+      const qs = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+      if (query) qs.set('q', query);
+      const data = await api(endpoint + '?' + qs.toString());
+      if (!box.isConnected) return;
+      const resultRows = rows(data) || [];
+      if (page === 1) box.querySelectorAll('.feed-empty').forEach(node => node.remove());
+      if (resultRows.length) {
+        const fragment = document.createElement('div');
+        fragment.innerHTML = resultRows.map(renderRow).join('');
+        box.insertBefore(fragment, sentinel);
+        total += resultRows.length;
+        page += 1;
+        more = hasMore ? hasMore(data, resultRows) : resultRows.length === pageSize;
+        if (onCount) onCount(total, data);
+      } else if (page === 1) {
+        sentinel.outerHTML = `<section class="feed-empty"><h2>${esc(emptyTitle || 'Sin resultados')}</h2><p>${esc(emptyText || 'Prueba otra búsqueda.')}</p></section>`;
+        more = false;
+        return;
+      } else {
+        more = false;
+      }
+      if (!more) {
+        sentinel.innerHTML = '<span class="feed-end">Has llegado al final de los resultados disponibles.</span>';
+        observer?.disconnect();
+      } else {
+        sentinel.innerHTML = observer ? '<span class="feed-loading">Desplázate para ver más</span>' : '<button type="button" class="btn-secondary" data-feed-more>Cargar más</button>';
+        if (observer) observer.observe(sentinel);
+        else sentinel.querySelector('[data-feed-more]')?.addEventListener('click', loadNext, { once: true });
+      }
+    } catch (error) {
+      sentinel.innerHTML = `<span class="feed-error">${esc(error.message)}</span><button type="button" class="btn-secondary" data-feed-retry>Reintentar</button>`;
+      sentinel.querySelector('[data-feed-retry]')?.addEventListener('click', loadNext, { once: true });
+    } finally {
+      loading = false;
+    }
+  }
+  loadNext();
+}
+
+function cardProceso(p) {
+  return renderProcessRow(p);
+}
+
+function viewProceso(id) {
   app.innerHTML = loadingMarkup('detail', 1, 'Cargando expediente');
   app.setAttribute('aria-busy', 'true');
   let data;
@@ -661,111 +670,84 @@ function renderAnalisis(a) {
 }
 
 function viewContratista(params) {
-  const q = params.get('q') || '';
+  const q = (params.get('q') || '').trim();
   app.innerHTML = `
-    <h1>Perfil de contratista</h1>
-    <form id="form-contratista" class="search-box">
-      <input type="text" name="q" value="${esc(q)}" placeholder="Nombre o NIT del contratista" />
+    <section class="page-heading compact-page-heading">
+      <span class="section-kicker">Directorio de proveedores</span><h1>Contratistas</h1>
+      <p>Consulta proveedores que aparecen en contratos publicados. Busca por nombre o NIT y revisa su actividad contractual.</p>
+    </section>
+    <form id="form-contratista" class="search-box feed-search">
+      <input type="search" name="q" value="${esc(q)}" placeholder="Nombre o NIT del contratista…" aria-label="Buscar contratista" />
       <button type="submit">Buscar</button>
     </form>
-    <div id="perfil-contratista"></div>
+    <div class="feed-caption"><span>${q ? 'Contratos asociados a la búsqueda' : 'Proveedores con más contratos registrados'}</span><span>SECOP II · Datos públicos</span></div>
+    <div id="contractor-feed" class="compact-feed"></div>
   `;
-  document.getElementById('form-contratista').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const v = new FormData(e.target).get('q');
-    location.hash = `#/contratista?q=${encodeURIComponent(v)}`;
+  document.getElementById('form-contratista').addEventListener('submit', event => {
+    event.preventDefault();
+    const value = new FormData(event.currentTarget).get('q') || '';
+    location.hash = '#/contratista' + (value ? '?q=' + encodeURIComponent(value) : '');
   });
-  if (q) loadPerfilContratista(q);
-
-  async function loadPerfilContratista(q) {
-    const box = document.getElementById('perfil-contratista');
-    showSkeleton(box, 'cards', 3, 'Consultando contratos en SECOP II');
-    try {
-      const data = await api(`/api/contratista?q=${encodeURIComponent(q)}`);
-      clearSkeleton(box);
-      box.innerHTML = `
-        <section class="section">
-          <h2>${esc(q)}</h2>
-          <div class="kv">
-            <div><span class="label">Contratos encontrados</span><span class="value">${data.totalContratosEncontrados}</span></div>
-            <div><span class="label">Valor acumulado</span><span class="value">${fmtCOP(data.valorAcumulado)}</span></div>
-          </div>
-          <p class="source-note">Estos datos no deben interpretarse automáticamente como evidencia de corrupción o comportamiento indebido. Fuente: ${esc(data.fuente)}</p>
-        </section>
-        <section class="section">
-          <h2>Entidades contratantes</h2>
-          <table class="entity-table">
-            <thead><tr><th>Entidad</th><th>N° contratos</th></tr></thead>
-            <tbody>${data.entidades.slice(0, 15).map((e) => `<tr><td>${esc(e.entidad)}</td><td>${e.numContratos}</td></tr>`).join('')}</tbody>
-          </table>
-        </section>
-        <section class="section">
-          <h2>Contratos recientes</h2>
-          ${data.contratos.map((c) => cardProceso({
-            idProceso: c.idProceso, objeto: c.objeto, entidad: c.entidad, ciudad: c.ciudad,
-            departamento: c.departamento, valorEstimado: c.valorContrato, valorAdjudicado: c.valorContrato,
-            estado: c.estado, modalidad: c.modalidad, fechaPublicacion: c.fechaFirma,
-            proveedorAdjudicado: c.proveedor, nitProveedorAdjudicado: c.nitProveedor, urlProceso: c.urlProceso
-          })).join('')}
-        </section>
-      `;
-      wireProcessActions(box);
-    } catch (err) {
-      clearSkeleton(box);
-      box.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
-    }
+  const box = document.getElementById('contractor-feed');
+  if (q) {
+    mountInfiniteFeed({
+      box, endpoint: '/api/contratista', query: q,
+      rows: data => data.contratos || [],
+      hasMore: data => data.hayMas,
+      renderRow: renderContractRow,
+      emptyTitle: 'No encontramos contratos para esta búsqueda',
+      emptyText: 'Comprueba el nombre o NIT. También puedes buscar una parte del nombre del proveedor.'
+    });
+  } else {
+    mountInfiniteFeed({
+      box, endpoint: '/api/contratistas',
+      rows: data => data.resultados || [],
+      hasMore: data => data.hayMas,
+      renderRow: renderContractorDirectoryRow,
+      emptyTitle: 'El directorio no tiene resultados disponibles',
+      emptyText: 'Intenta buscar por nombre o NIT de un proveedor.'
+    });
   }
 }
 
 function viewEntidad(params) {
-  const q = params.get('q') || '';
+  const q = (params.get('q') || '').trim();
   app.innerHTML = `
-    <h1>Perfil de entidad pública</h1>
-    <form id="form-entidad" class="search-box">
-      <input type="text" name="q" value="${esc(q)}" placeholder="Nombre de la entidad" />
+    <section class="page-heading compact-page-heading">
+      <span class="section-kicker">Directorio institucional</span><h1>Entidades públicas</h1>
+      <p>Encuentra alcaldías, ministerios, hospitales, universidades y demás entidades que publican contratación en SECOP.</p>
+    </section>
+    <form id="form-entidad" class="search-box feed-search">
+      <input type="search" name="q" value="${esc(q)}" placeholder="Nombre de la entidad pública…" aria-label="Buscar entidad" />
       <button type="submit">Buscar</button>
     </form>
-    <div id="perfil-entidad"></div>
+    <div class="feed-caption"><span>${q ? 'Procesos de la entidad consultada' : 'Entidades con más procesos publicados'}</span><span>SECOP II · Datos públicos</span></div>
+    <div id="entity-feed" class="compact-feed"></div>
   `;
-  document.getElementById('form-entidad').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const v = new FormData(e.target).get('q');
-    location.hash = `#/entidad?q=${encodeURIComponent(v)}`;
+  document.getElementById('form-entidad').addEventListener('submit', event => {
+    event.preventDefault();
+    const value = new FormData(event.currentTarget).get('q') || '';
+    location.hash = '#/entidad' + (value ? '?q=' + encodeURIComponent(value) : '');
   });
-  if (q) loadPerfilEntidad(q);
-
-  async function loadPerfilEntidad(q) {
-    const box = document.getElementById('perfil-entidad');
-    showSkeleton(box, 'cards', 3, 'Consultando procesos en SECOP II');
-    try {
-      const data = await api(`/api/entidad?q=${encodeURIComponent(q)}`);
-      clearSkeleton(box);
-      box.innerHTML = `
-        <section class="section">
-          <h2>${esc(q)}</h2>
-          <div class="kv">
-            <div><span class="label">Procesos encontrados</span><span class="value">${data.totalProcesosEncontrados}</span></div>
-            <div><span class="label">Valor acumulado</span><span class="value">${fmtCOP(data.valorEstimadoAcumulado)}</span></div>
-          </div>
-          <p class="source-note">Fuente: ${esc(data.fuente)}</p>
-        </section>
-        <section class="section">
-          <h2>Por modalidad</h2>
-          <table class="entity-table">
-            <thead><tr><th>Modalidad</th><th>N° procesos</th></tr></thead>
-            <tbody>${Object.entries(data.porModalidad).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${v}</td></tr>`).join('')}</tbody>
-          </table>
-        </section>
-        <section class="section">
-          <h2>Procesos recientes</h2>
-          ${data.procesos.map(cardProceso).join('')}
-        </section>
-      `;
-      wireProcessActions(box);
-    } catch (err) {
-      clearSkeleton(box);
-      box.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
-    }
+  const box = document.getElementById('entity-feed');
+  if (q) {
+    mountInfiniteFeed({
+      box, endpoint: '/api/entidad', query: q,
+      rows: data => data.procesos || [],
+      hasMore: data => data.hayMas,
+      renderRow: renderProcessRow,
+      emptyTitle: 'No encontramos procesos de esta entidad',
+      emptyText: 'Revisa el nombre, prueba una parte del nombre oficial o busca por una palabra distintiva.'
+    });
+  } else {
+    mountInfiniteFeed({
+      box, endpoint: '/api/entidades',
+      rows: data => data.resultados || [],
+      hasMore: data => data.hayMas,
+      renderRow: renderEntityRow,
+      emptyTitle: 'No se pudo cargar el directorio',
+      emptyText: 'Prueba escribir el nombre de una entidad en el buscador.'
+    });
   }
 }
 
@@ -945,122 +927,9 @@ const DATA_CATALOG = [
 ];
 
 function viewDatos(params) {
-  const dataset = params.get('dataset') || 'secop2_procesos';
-  const q = params.get('q') || '';
-  const page = Math.max(1, Number.parseInt(params.get('page') || '1', 10) || 1);
-  const mode = params.get('mode') || 'pages';
-  const known = DATA_CATALOG.some(item => item.key === dataset) ? dataset : 'secop2_procesos';
-  app.innerHTML = `
-    <section class="data-heading">
-      <div><span class="section-kicker"><i data-lucide="database" class="inline-icon"></i> Consulta pública · Datos abiertos oficiales</span><h1>Explora la contratación del Estado.</h1><p>Busca registros originales de SECOP I, SECOP II y conjuntos integrados. Filtra, revisa campos y abre la fuente oficial.</p></div>
-      <a class="btn-link" href="https://www.colombiacompra.gov.co/transparencia/datos-abiertos/conjuntos-de-datos-abiertos" target="_blank" rel="noopener">Catálogo oficial ↗</a>
-    </section>
-    <section class="data-search-panel">
-      <form id="data-search-form" class="data-search-form">
-        <label for="dataset-select">Conjunto de datos</label>
-        <select id="dataset-select" name="dataset">
-          ${DATA_CATALOG.map(item => `<option value="${item.key}" ${item.key===known?'selected':''}>${esc(item.label)}</option>`).join('')}
-        </select>
-        <label for="dataset-query">Buscar en los registros</label>
-        <div class="search-box"><input id="dataset-query" name="q" value="${esc(q)}" placeholder="Palabras clave, entidad, objeto, referencia…" /><button type="submit">Consultar</button></div>
-      </form>
-      <div class="data-mode-row"><span class="meta">Navegación</span><div class="segmented"><button type="button" data-data-mode="pages" class="${mode==='pages'?'is-active':''}">Por páginas</button><button type="button" data-data-mode="infinite" class="${mode==='infinite'?'is-active':''}">Scroll continuo</button></div></div>
-    </section>
-    <section class="data-results-head"><div><span class="section-kicker">Fuente original</span><h2 id="dataset-title">${esc(DATA_CATALOG.find(x=>x.key===known).label)}</h2><p id="dataset-description">${esc(DATA_CATALOG.find(x=>x.key===known).desc)}</p></div><span class="badge info">Datos.gov.co</span></section>
-    <div id="dataset-results">${loadingMarkup('cards',4,'Consultando conjunto de datos')}</div>
-  `;
-  refreshIcons(app);
-  document.getElementById('data-search-form').addEventListener('submit', event => {
-    event.preventDefault();
-    const fd = new FormData(event.currentTarget);
-    const next = new URLSearchParams({ dataset: fd.get('dataset'), mode, page:'1' });
-    if (fd.get('q')) next.set('q', fd.get('q'));
-    location.hash = '#/datos?' + next.toString();
-  });
-  document.querySelectorAll('[data-data-mode]').forEach(button => button.addEventListener('click', () => {
-    const next = new URLSearchParams({ dataset:known, mode:button.dataset.dataMode, page:'1' });
-    if (q) next.set('q',q);
-    location.hash = '#/datos?' + next.toString();
-  }));
-  let loadedCount = 0;
-  let autoLoads = 0;
-  let loadingPage = false;
-  const MAX_DOM_RECORDS = 100;
-  loadPage(page, mode === 'infinite');
-
-  async function loadPage(pageNumber, append = false) {
-    if (loadingPage || (append && loadedCount >= MAX_DOM_RECORDS)) return;
-    loadingPage = true;
-    const box = document.getElementById('dataset-results');
-    if (!append) showSkeleton(box,'cards',4,'Consultando registros originales');
-    try {
-      const qs = new URLSearchParams({ dataset:known, page:String(pageNumber), pageSize:'20' });
-      if (q) qs.set('q',q);
-      const data = await api('/api/datasets?' + qs.toString());
-      if (!append) box.innerHTML = '';
-      const remaining = Math.max(0, MAX_DOM_RECORDS - loadedCount);
-      const rows = (data.resultados || []).slice(0, remaining);
-      loadedCount += rows.length;
-      if (!rows.length && !append) {
-        box.innerHTML = '<div class="empty-state"><h2>No encontramos registros.</h2><p>Prueba otra palabra o consulta otro conjunto.</p></div>';
-        return;
-      }
-      const html = rows.map((record,index) => {
-        const entries = Object.entries(record);
-        const preview = entries.slice(0,7);
-        const rest = entries.slice(7);
-        return `<article class="data-record"><div class="data-record-top"><span class="section-kicker">Registro ${(pageNumber-1)*20+index+1}</span><span class="data-row-id">${esc(record.id || record.numero_de_proceso || record.id_del_proceso || 'Registro público')}</span></div><div class="data-record-grid">${preview.map(([key,value])=>`<div><span class="label">${esc(key.replaceAll('_',' '))}</span><span class="value">${esc(formatDataValue(value))}</span></div>`).join('')}</div>${rest.length?`<details class="data-all-fields" data-lazy-fields><summary>Ver todos los campos (${entries.length})</summary><div class="data-record-grid"></div></details>`:''}<details class="data-raw" data-lazy-json><summary>Ver registro original (JSON)</summary><pre></pre></details></article>`;
-      }).join('');
-      box.insertAdjacentHTML('beforeend',html);
-      const newCards = box.querySelectorAll('.data-record:not([data-lazy-bound])');
-      newCards.forEach((card, cardIndex) => {
-        card.dataset.lazyBound = 'true';
-        const record = rows[cardIndex];
-        const fields = card.querySelector('[data-lazy-fields]');
-        if (fields) fields.addEventListener('toggle', () => {
-          if (!fields.open || fields.dataset.loaded) return;
-          const grid = fields.querySelector('.data-record-grid');
-          grid.innerHTML = Object.entries(record).slice(7).map(([key,value]) => `<div><span class="label">${esc(key.replaceAll('_',' '))}</span><span class="value">${esc(formatDataValue(value))}</span></div>`).join('');
-          fields.dataset.loaded = 'true';
-        });
-        const raw = card.querySelector('[data-lazy-json]');
-        if (raw) raw.addEventListener('toggle', () => {
-          if (!raw.open || raw.dataset.loaded) return;
-          raw.querySelector('pre').textContent = JSON.stringify(record, null, 2);
-          raw.dataset.loaded = 'true';
-        });
-      });
-      const foot = document.createElement('div');
-      foot.className='data-pagination';
-      const capped = mode === 'infinite' && (loadedCount >= MAX_DOM_RECORDS || !data.hayMas);
-      const pagination = mode === 'pages'
-        ? `${pageNumber > 1 ? '<button class="btn-secondary" data-page-prev>← Anterior</button>' : ''}${data.hayMas ? '<button class="btn-secondary" data-page-next>Siguiente →</button>' : ''}`
-        : capped ? '<span class="meta">Límite de 100 registros por consulta. Ajusta la búsqueda para acotar resultados.</span>' : '<button class="btn-secondary" data-load-more>Cargar más registros ↓</button>';
-      foot.innerHTML = `<span class="meta">Página ${pageNumber} · ${loadedCount} registros cargados · ${esc(data.conjunto.label)}</span><div class="pagination">${pagination}</div><p class="source-note">${esc(data.nota)} <a href="${esc(data.conjunto.official)}" target="_blank" rel="noopener">Abrir conjunto oficial ↗</a> · Consulta: ${fmtFecha(data.consultadoEn)}</p>`;
-      box.appendChild(foot);
-      foot.querySelector('[data-page-prev]')?.addEventListener('click',()=>goto(pageNumber-1));
-      foot.querySelector('[data-page-next]')?.addEventListener('click',()=>goto(pageNumber+1));
-      foot.querySelector('[data-load-more]')?.addEventListener('click',(event)=>{event.currentTarget.disabled=true;foot.remove();loadPage(pageNumber+1,true);});
-      if (mode==='infinite' && data.hayMas && loadedCount < MAX_DOM_RECORDS && autoLoads < 2) {
-        const button=foot.querySelector('[data-load-more]');
-        if (button && 'IntersectionObserver' in window) {
-          const observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();autoLoads += 1;button.click();}},{rootMargin:'240px'});
-          observer.observe(button);
-        }
-      }
-      refreshIcons(app);
-    } catch(error) {
-      box.innerHTML = `<div class="error-box">${esc(error.message)}</div>`;
-    } finally {
-      loadingPage = false;
-    }
-  }
-  function goto(nextPage) {
-    const next = new URLSearchParams({dataset:known,mode,page:String(nextPage)});
-    if(q) next.set('q',q);
-    location.hash='#/datos?'+next.toString();
-  }
+  viewBuscar(params);
 }
+
 function formatDataValue(value) {
   if (value === null || value === undefined || value === '') return 'Sin dato';
   if (typeof value === 'object') return JSON.stringify(value);
