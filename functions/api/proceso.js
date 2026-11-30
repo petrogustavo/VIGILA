@@ -25,16 +25,18 @@ export async function onRequestGet({ request, env }) {
     if (!getFieldMap('contratos')) await warmUpFieldMap('contratos', appToken);
     const mapC = getFieldMap('contratos') || {};
     let contrato = null;
+    let contratoRow = null;
     if (mapC.idProceso) {
       const contratoRows = await query(
         'contratos',
         { $where: `${mapC.idProceso}='${soqlEscape(id)}'`, $limit: '1' },
         { cacheTtlMs: 60_000, appToken }
       );
-      contrato = toSimpleContrato(contratoRows[0]);
+      contratoRow = contratoRows[0] || null;
+      contrato = toSimpleContrato(contratoRow);
     }
 
-    return json({ proceso, contrato, cronologia: buildCronologia(proceso, contrato) });
+    return json({ proceso, contrato, cronologia: buildCronologia(proceso, contrato), registroProceso: procesoRows[0] || null, registroContrato: contratoRow });
   } catch (err) {
     return json({ error: 'No fue posible consultar la fuente oficial (datos.gov.co) en este momento.', detalle: err.message }, 502);
   }
