@@ -339,9 +339,7 @@ function viewHome() {
     showSkeleton(box, 'stats', 3, 'Cargando estadísticas de contratación');
     try {
       const data = await api('/api/buscar?page=1&pageSize=20');
-      const remaining = Math.max(0, MAX_DOM_RECORDS - loadedCount);
-      const rows = (data.resultados || []).slice(0, remaining);
-      loadedCount += rows.length;
+      const rows = data.resultados || [];
       const amount = rows.reduce((sum, row) => sum + (Number(row.valorEstimado || row.valorAdjudicado) || 0), 0);
       const departments = {};
       rows.forEach(row => {
@@ -1000,7 +998,9 @@ function viewDatos(params) {
       if (q) qs.set('q',q);
       const data = await api('/api/datasets?' + qs.toString());
       if (!append) box.innerHTML = '';
-      const rows = data.resultados || [];
+      const remaining = Math.max(0, MAX_DOM_RECORDS - loadedCount);
+      const rows = (data.resultados || []).slice(0, remaining);
+      loadedCount += rows.length;
       if (!rows.length && !append) {
         box.innerHTML = '<div class="empty-state"><h2>No encontramos registros.</h2><p>Prueba otra palabra o consulta otro conjunto.</p></div>';
         return;
