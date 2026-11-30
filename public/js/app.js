@@ -28,7 +28,7 @@ function esc(str) {
 }
 
 
-const STORAGE_KEYS = { tracked: 'vigila-tracked-v1', compare: 'vigila-compare-v1' };
+const STORAGE_KEYS = { tracked: 'vigila-tracked-v1', compare: 'vigila-compare-v1', skeleton: 'vigila-skeleton-loading-v1' };
 
 function readStore(key, fallback = []) {
   try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; } catch (_) { return fallback; }
@@ -174,6 +174,7 @@ function initTheme() {
 }
 
 initTheme();
+initSkeletonToggle();
 
 // ---------------- Router ----------------
 
@@ -212,11 +213,38 @@ function skeletonMarkup(type = 'cards', count = 3) {
   return `<div class="skeleton-list" aria-hidden="true">${Array.from({length:count},()=>`<div class="skeleton-card"><div class="skeleton-card-head">${line('22%')}${line('38%')}</div>${line('92%')}${line('76%')}<div class="skeleton-card-foot">${line('18%')}${line('24%')}${line('16%')}</div></div>`).join('')}</div>`;
 }
 
+function skeletonsEnabled() {
+  try { return localStorage.getItem(STORAGE_KEYS.skeleton) !== 'false'; } catch (_) { return true; }
+}
+
+function loadingMarkup(type = 'cards', count = 3, label = 'Cargando información') {
+  if (skeletonsEnabled()) return `<div class="skeleton-loading">${skeletonMarkup(type, count)}<span class="sr-only">${label}…</span></div>`;
+  return `<div class="simple-loading" role="status"><span class="simple-loading-spinner" aria-hidden="true"></span><span>${label}…</span></div>`;
+}
+
 function showSkeleton(target, type = 'cards', count = 3, label = 'Cargando información') {
   if (!target) return;
   target.setAttribute('aria-busy', 'true');
   target.setAttribute('aria-label', label);
-  target.innerHTML = `<div class="skeleton-loading">${skeletonMarkup(type, count)}<span class="sr-only">${label}…</span></div>`;
+  target.innerHTML = loadingMarkup(type, count, label);
+}
+
+function initSkeletonToggle() {
+  const button = document.getElementById('skeleton-toggle');
+  if (!button) return;
+  const sync = () => {
+    const enabled = skeletonsEnabled();
+    button.setAttribute('aria-checked', String(enabled));
+    button.setAttribute('aria-label', enabled ? 'Desactivar esqueletos de carga' : 'Activar esqueletos de carga');
+    button.title = enabled ? 'Desactivar esqueletos de carga' : 'Activar esqueletos de carga';
+    button.classList.toggle('is-on', enabled);
+  };
+  sync();
+  button.addEventListener('click', () => {
+    const next = !skeletonsEnabled();
+    try { localStorage.setItem(STORAGE_KEYS.skeleton, String(next)); } catch (_) {}
+    sync();
+  });
 }
 
 function clearSkeleton(target) {
@@ -466,7 +494,7 @@ function cardProceso(p) {
 }
 
 async function viewProceso(id) {
-  app.innerHTML = skeletonMarkup('detail');
+  app.innerHTML = loadingMarkup('detail', 1, 'Cargando expediente');
   app.setAttribute('aria-busy', 'true');
   let data;
   try {
