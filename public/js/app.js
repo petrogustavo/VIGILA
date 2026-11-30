@@ -14,7 +14,7 @@ const EJEMPLOS = [
 
 function fmtCOP(v) {
   const n = Number(v);
-  if (!v || Number.isNaN(n)) return 'No disponible';
+  if (v === null || v === undefined || v === '' || Number.isNaN(n)) return 'No disponible';
   return n.toLocaleString('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 });
 }
 function fmtFecha(v) {
@@ -718,7 +718,7 @@ async function viewAlertas() {
     box.innerHTML = list.map(item => `
       <article class="card radar-card">
         <div class="radar-card-head"><div><span class="section-kicker">En seguimiento</span><h3>${esc(item.objeto)}</h3><p class="meta">${esc(item.entidad)} · ID ${esc(item.id)}</p></div><span class="radar-pulse" aria-label="Guardado"></span></div>
-        <div class="radar-changes">${item.changes?.length ? item.changes.slice(0,5).map(change => `<div class="change-row"><span class="change-dot"></span><div><strong>${esc(change.label)}</strong><small>${esc(change.before || 'Sin dato')} → ${esc(change.after || 'Sin dato')}</small><time>${fmtFecha(change.at)}</time></div></div>`).join('') : '<p class="meta">Todavía no se han detectado cambios entre revisiones.</p>'}</div>
+        <div class="radar-changes">${item.lastError ? `<p class="error-box">No se pudo revisar en la última consulta: ${esc(item.lastError)}</p>` : ''}${item.changes?.length ? item.changes.slice(0,5).map(change => `<div class="change-row"><span class="change-dot"></span><div><strong>${esc(change.label)}</strong><small>${esc(change.before || 'Sin dato')} → ${esc(change.after || 'Sin dato')}</small><time>${fmtFecha(change.at)}</time></div></div>`).join('') : '<p class="meta">Todavía no se han detectado cambios entre revisiones.</p>'}</div>
         <div class="card-actions"><a class="btn-link" href="#/proceso/${encodeURIComponent(item.id)}">Abrir ficha ↗</a><button class="btn-quiet" type="button" data-remove-track="${esc(item.id)}">Quitar del radar</button></div>
       </article>`).join('');
     box.querySelectorAll('[data-remove-track]').forEach(button => button.addEventListener('click', () => {
