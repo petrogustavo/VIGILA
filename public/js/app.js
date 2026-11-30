@@ -510,6 +510,8 @@ function viewProceso(id) {
   }
   app.removeAttribute('aria-busy');
   const { proceso, contrato, cronologia } = data;
+  const registroProceso = data.registroProceso || null;
+  const registroContrato = data.registroContrato || null;
 
   app.innerHTML = `
     <div class="expediente-header">
@@ -572,6 +574,14 @@ function viewProceso(id) {
     </section>
     ` : `<section class="section"><h2>Contrato</h2><p class="meta">Aún no hay un contrato electrónico asociado a este proceso en la fuente pública (puede que el proceso no haya sido adjudicado todavía, o que el contrato se haya gestionado en SECOP I).</p></section>`}
 
+    <section class="section raw-source-section">
+      <h2>Todos los datos publicados</h2>
+      <p class="meta">Aquí puedes desplegar los campos originales que la entidad publicó en Datos Abiertos. Se cargan al abrirlos para que la ficha inicial siga siendo ligera.</p>
+      ${registroProceso ? `<details class="raw-source-details" data-raw-record="proceso"><summary>Registro original del proceso · ${Object.keys(registroProceso).length} campos</summary><div class="raw-source-grid"></div></details>` : ''}
+      ${registroContrato ? `<details class="raw-source-details" data-raw-record="contrato"><summary>Registro original del contrato · ${Object.keys(registroContrato).length} campos</summary><div class="raw-source-grid"></div></details>` : ''}
+      ${!registroProceso && !registroContrato ? '<p class="meta">La fuente no entregó campos originales para este registro.</p>' : ''}
+    </section>
+
     <section class="section">
       <h2>Documentos del expediente</h2>
       <p class="meta">Desde el expediente oficial puedes abrir y descargar los archivos originales publicados por la entidad: estudios previos, pliegos, anexos, adendas, informes y demás documentos disponibles.</p>
@@ -590,6 +600,17 @@ function viewProceso(id) {
       <div id="analisis-resultado" style="margin-top:14px;"></div>
     </section>
   `;
+
+  const rawRecords = { proceso: registroProceso, contrato: registroContrato };
+  app.querySelectorAll('[data-raw-record]').forEach(details => {
+    details.addEventListener('toggle', () => {
+      if (!details.open || details.dataset.loaded) return;
+      const record = rawRecords[details.dataset.rawRecord] || {};
+      const grid = details.querySelector('.raw-source-grid');
+      grid.innerHTML = Object.entries(record).map(([key, value]) => `<div class="raw-source-field"><span class="label">${esc(key.replaceAll('_', ' '))}</span><span class="value">${esc(formatDataValue(value))}</span></div>`).join('');
+      details.dataset.loaded = 'true';
+    });
+  });
 
   document.getElementById('btn-pdf-ficha').addEventListener('click', () => {
     const previousTitle = document.title;
