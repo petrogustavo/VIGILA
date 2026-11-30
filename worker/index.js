@@ -3,6 +3,8 @@ import { onRequestPost as analizar } from "../functions/api/analizar.js";
 import { onRequestGet as contratista } from "../functions/api/contratista.js";
 import { onRequestGet as entidad } from "../functions/api/entidad.js";
 import { onRequestGet as proceso } from "../functions/api/proceso.js";
+import { onRequestGet as catalogo } from "../functions/api/catalogo.js";
+import { onRequestGet as datos } from "../functions/api/datos.js";
 
 const routes = {
   "/api/buscar": { GET: buscar },
@@ -10,6 +12,8 @@ const routes = {
   "/api/contratista": { GET: contratista },
   "/api/entidad": { GET: entidad },
   "/api/proceso": { GET: proceso },
+  "/api/catalogo": { GET: catalogo },
+  "/api/datos": { GET: datos },
 };
 
 function json(data, status = 404) {
