@@ -484,6 +484,7 @@ function mountInfiniteFeed({ box, endpoint, query = '', rows, hasMore, renderRow
         else sentinel.querySelector('[data-feed-more]')?.addEventListener('click', loadNext, { once: true });
       }
     } catch (error) {
+      observer?.unobserve(sentinel);
       sentinel.innerHTML = `<span class="feed-error">${esc(error.message)}</span><button type="button" class="btn-secondary" data-feed-retry>Reintentar</button>`;
       sentinel.querySelector('[data-feed-retry]')?.addEventListener('click', loadNext, { once: true });
     } finally {
@@ -826,7 +827,7 @@ async function viewAlertas() {
     document.getElementById('last-check').textContent = latest ? fmtFecha(latest) : 'Sin revisar';
     const box = document.getElementById('radar-list');
     if (!list.length) {
-      box.innerHTML = `<section class="empty-state"><div class="empty-orbit">◎</div><h2>Tu radar está vacío.</h2><p>En los resultados de búsqueda, pulsa «Seguir» en los procesos que quieras revisar después.</p><a class="btn-link" href="#/buscar">Explorar procesos ↗</a></section>`;
+      box.innerHTML = `<section class="empty-state"><div class="empty-orbit">◎</div><h2>Tu radar está vacío.</h2><p>Abre el expediente de un proceso y pulsa «Seguir» para guardarlo en este dispositivo.</p><a class="btn-link" href="#/buscar">Explorar procesos ↗</a></section>`;
       return;
     }
     box.innerHTML = list.map(item => `
@@ -905,7 +906,7 @@ async function viewComparar() {
     viewComparar();
   });
   if (!ids.length) {
-    document.getElementById('compare-content').innerHTML = `<section class="empty-state"><div class="empty-orbit">⇄</div><h2>Compara antes de decidir.</h2><p>En el buscador, selecciona dos o tres procesos con el botón «Comparar».</p><a class="btn-link" href="#/buscar">Buscar procesos ↗</a></section>`;
+    document.getElementById('compare-content').innerHTML = `<section class="empty-state"><div class="empty-orbit">⇄</div><h2>Compara antes de decidir.</h2><p>Abre el expediente de cada proceso y pulsa «Comparar». Puedes contrastar hasta tres procesos.</p><a class="btn-link" href="#/buscar">Buscar procesos ↗</a></section>`;
     return;
   }
   const results = await Promise.all(ids.map(async id => {
