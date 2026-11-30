@@ -34,6 +34,57 @@ async function api(path) {
   return data;
 }
 
+
+// ---------------- Preferencias visuales ----------------
+const THEME_KEY = 'vigila-theme';
+
+function systemTheme() {
+  return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function applyTheme(theme, save = false) {
+  const selected = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = selected;
+  const button = document.getElementById('theme-toggle');
+  const icon = document.getElementById('theme-toggle-icon');
+  const label = document.getElementById('theme-toggle-label');
+  if (button) {
+    button.setAttribute('aria-pressed', String(selected === 'dark'));
+    button.setAttribute('aria-label', selected === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
+    button.title = selected === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro';
+  }
+  if (icon) icon.textContent = selected === 'dark' ? '☀' : '☾';
+  if (label) label.textContent = selected === 'dark' ? 'Claro' : 'Oscuro';
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.content = selected === 'dark' ? '#121712' : '#f7f8f5';
+  if (save) {
+    try { localStorage.setItem(THEME_KEY, selected); } catch (_) {}
+  }
+}
+
+function initTheme() {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
+  applyTheme(saved || systemTheme());
+  const button = document.getElementById('theme-toggle');
+  if (button) button.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    applyTheme(next, true);
+  });
+  if (window.matchMedia) {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const followSystem = () => {
+      let preference = null;
+      try { preference = localStorage.getItem(THEME_KEY); } catch (_) {}
+      if (!preference) applyTheme(systemTheme());
+    };
+    if (media.addEventListener) media.addEventListener('change', followSystem);
+    else if (media.addListener) media.addListener(followSystem);
+  }
+}
+
+initTheme();
+
 // ---------------- Router ----------------
 
 function parseHash() {
@@ -250,8 +301,13 @@ async function viewProceso(id) {
 
   app.innerHTML = `
     <div class="expediente-header">
+      <span class="section-kicker">Ficha de contratación pública</span>
       <h1>${esc((proceso && proceso.objeto) || (contrato && contrato.objeto) || 'Expediente')}</h1>
       <p class="meta">${esc((proceso && proceso.entidad) || (contrato && contrato.entidad) || '')}</p>
+      <div class="expediente-actions">
+        <button class="btn-download" id="btn-pdf-ficha" type="button">↓ Descargar ficha PDF</button>
+        ${(proceso?.urlProceso || contrato?.urlProceso) ? `<a class="btn-official" href="${esc(proceso?.urlProceso || contrato?.urlProceso)}" target="_blank" rel="noopener">Abrir expediente oficial ↗</a>` : ''}
+      </div>
     </div>
 
     <section class="section">
@@ -304,13 +360,11 @@ async function viewProceso(id) {
 
     <section class="section">
       <h2>Documentos del expediente</h2>
-      <p class="meta">
-        Esta plataforma no almacena copias de los documentos del proceso. Todos los documentos
-        (estudios previos, pliegos, anexos, adendas, ofertas, actos administrativos, etc.)
-        se consultan y descargan directamente desde la fuente oficial de SECOP, para respetar
-        los derechos y condiciones de uso de cada Entidad.
-      </p>
-      ${(proceso?.urlProceso || contrato?.urlProceso) ? `<a class="btn-link" href="${esc(proceso?.urlProceso || contrato?.urlProceso)}" target="_blank" rel="noopener">Ver documentos en SECOP →</a>` : `<p class="meta">No se encontró un enlace directo al expediente en SECOP para este registro.</p>`}
+      <p class="meta">Desde el expediente oficial puedes abrir y descargar los archivos originales publicados por la entidad: estudios previos, pliegos, anexos, adendas, informes y demás documentos disponibles.</p>
+      ${(proceso?.urlProceso || contrato?.urlProceso) ? `
+        <a class="btn-download" href="${esc(proceso?.urlProceso || contrato?.urlProceso)}" target="_blank" rel="noopener">Ver y descargar documentos originales ↗</a>
+        <p class="document-hint">Los PDF originales pertenecen al expediente de SECOP. VIGILA no los copia ni modifica; el botón de arriba abre directamente la fuente oficial. También puedes descargar una ficha PDF de resumen desde esta página.</p>
+      ` : `<p class="meta">No se encontró un enlace directo al expediente en SECOP para este registro. Puedes descargar la ficha de resumen de VIGILA, pero no hay un enlace oficial disponible para los documentos originales.</p>`}
     </section>
 
     <section class="section">
@@ -320,6 +374,14 @@ async function viewProceso(id) {
       <div id="analisis-resultado" style="margin-top:14px;"></div>
     </section>
   `;
+
+  document.getElementById('btn-pdf-ficha').addEventListener('click', () => {
+    const previousTitle = document.title;
+    const processId = proceso?.idProceso || contrato?.idProceso || id;
+    document.title = `VIGILA - Expediente ${processId}`;
+    window.print();
+    window.addEventListener('afterprint', () => { document.title = previousTitle; }, { once: true });
+  });
 
   document.getElementById('btn-analizar').addEventListener('click', async (e) => {
     e.target.disabled = true;
