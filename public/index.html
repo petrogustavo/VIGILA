@@ -9,25 +9,25 @@
 <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
-<header class="topbar flex items-center justify-between">
-  <a href="#/" class="brand flex items-center gap-3" aria-label="VIGILA, inicio">
+<header class="topbar">
+  <a href="#/" class="brand" aria-label="VIGILA, inicio">
     <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
     <span class="brand-name">VIGILA<span class="brand-period">.</span></span>
   </a>
-  <nav class="topnav flex items-center" aria-label="Navegación principal">
+  <nav class="topnav" aria-label="Navegación principal">
     <a href="#/buscar">Procesos</a>
     <a href="#/entidad">Entidades</a>
     <a href="#/contratista">Contratistas</a>
     <a href="#/alertas">Seguimiento</a>
     <a href="#/comparar" id="compare-nav">Comparar</a>
   </nav>
-  <div class="topbar-actions flex items-center gap-2">
-    <button class="theme-toggle inline-flex items-center rounded-full" id="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Cambiar a modo oscuro" title="Cambiar tema">
+  <div class="topbar-actions">
+    <button class="theme-toggle" id="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Cambiar a modo oscuro" title="Cambiar tema">
       <span class="theme-toggle-icon" id="theme-toggle-icon" aria-hidden="true"><i data-lucide="moon"></i></span>
       <span class="theme-toggle-label" id="theme-toggle-label">Oscuro</span>
       <span class="theme-switch-track" aria-hidden="true"><span class="theme-switch-thumb"></span></span>
     </button>
-    <a class="topbar-cta inline-flex items-center rounded-lg" href="#/datos"><i data-lucide="search"></i><span>Buscar procesos</span></a>
+    <a class="topbar-cta" href="#/buscar"><i data-lucide="search"></i><span>Buscar procesos</span></a>
   </div>
 </header>
 <main id="app" class="app" tabindex="-1"></main>
