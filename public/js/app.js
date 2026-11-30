@@ -327,7 +327,6 @@ function viewHome() {
       const top = Object.entries(departments).sort((a,b) => b[1]-a[1]).slice(0,5);
       clearSkeleton(box);
       const max = Math.max(1, ...top.map(([,count]) => count));
-      clearSkeleton(box);
       box.innerHTML = `
         <div class="pulse-stat-grid">
           <div class="pulse-stat"><small>Registros consultados</small><strong>${rows.length}</strong><span>procesos recientes</span></div>
@@ -473,6 +472,7 @@ async function viewProceso(id) {
   try {
     data = await api(`/api/proceso?id=${encodeURIComponent(id)}`);
   } catch (err) {
+    app.removeAttribute('aria-busy');
     app.innerHTML = `<div class="error-box">No se pudo cargar el expediente: ${esc(err.message)}</div>`;
     return;
   }
@@ -656,6 +656,7 @@ function viewContratista(params) {
       `;
       wireProcessActions(box);
     } catch (err) {
+      clearSkeleton(box);
       box.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
     }
   }
@@ -707,6 +708,7 @@ function viewEntidad(params) {
       `;
       wireProcessActions(box);
     } catch (err) {
+      clearSkeleton(box);
       box.innerHTML = `<div class="error-box">${esc(err.message)}</div>`;
     }
   }
