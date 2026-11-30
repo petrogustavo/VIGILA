@@ -497,7 +497,7 @@ function cardProceso(p) {
   return renderProcessRow(p);
 }
 
-function viewProceso(id) {
+async function viewProceso(id) {
   app.innerHTML = loadingMarkup('detail', 1, 'Cargando expediente');
   app.setAttribute('aria-busy', 'true');
   let data;
