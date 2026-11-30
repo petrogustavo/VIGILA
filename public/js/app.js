@@ -281,7 +281,7 @@ function viewHome() {
         <div><span class="section-kicker">Una ventana a los datos</span><h2>El pulso de la contratación.</h2><p>Una muestra de los procesos publicados más recientemente en SECOP II.</p></div>
         <span class="freshness"><i></i> Consulta al abrir</span>
       </div>
-      <div id="pulse-content" class="pulse-content"><div class="pulse-loading"><span></span><span></span><span></span></div><p>Consultando la fuente pública…</p></div>
+      <div id="pulse-content" class="pulse-content"></div>
       <p class="insight-footnote">La muestra refleja solo los registros devueltos por esta consulta. No representa el total de la contratación pública colombiana.</p>
     </section>
     <section class="feature-strip">
@@ -314,6 +314,7 @@ function viewHome() {
 
   async function loadHomePulse() {
     const box = document.getElementById('pulse-content');
+    showSkeleton(box, 'stats', 3, 'Cargando estadísticas de contratación');
     try {
       const data = await api('/api/buscar?page=1&pageSize=20');
       const rows = data.resultados || [];
@@ -324,6 +325,7 @@ function viewHome() {
         departments[name] = (departments[name] || 0) + 1;
       });
       const top = Object.entries(departments).sort((a,b) => b[1]-a[1]).slice(0,5);
+      clearSkeleton(box);
       const max = Math.max(1, ...top.map(([,count]) => count));
       clearSkeleton(box);
       box.innerHTML = `
@@ -404,6 +406,7 @@ function viewBuscar(params) {
       const data = await api(`/api/buscar?${qs.toString()}`);
       renderResults(data);
     } catch (err) {
+      clearSkeleton(document.getElementById('results'));
       document.getElementById('results').innerHTML = `<div class="error-box">No se pudo consultar SECOP II: ${esc(err.message)}</div>`;
     }
   }
@@ -680,6 +683,7 @@ function viewEntidad(params) {
     showSkeleton(box, 'cards', 3, 'Consultando procesos en SECOP II');
     try {
       const data = await api(`/api/entidad?q=${encodeURIComponent(q)}`);
+      clearSkeleton(box);
       box.innerHTML = `
         <section class="section">
           <h2>${esc(q)}</h2>
