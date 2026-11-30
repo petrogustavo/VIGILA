@@ -63,29 +63,63 @@ function render() {
 function viewHome() {
   app.innerHTML = `
     <section class="hero">
-      <h1>SECOP, pero fácil de buscar</h1>
-      <p>Consulta, entiende y analiza la contratación pública de Colombia con datos oficiales.</p>
+      <span class="eyebrow">Veeduría ciudadana · Colombia</span>
+      <h1>Lo público merece estar <em>a la vista.</em></h1>
+      <p>Explora la contratación del Estado, sigue el rastro de los recursos y entiende la información de SECOP sin perderte en los datos.</p>
       <form id="home-search" class="search-box">
-        <input type="text" name="q" placeholder="¿Qué quieres investigar? Ej: mantenimiento de colegios en Kennedy" autofocus />
-        <button type="submit">Buscar</button>
+        <input type="text" name="q" placeholder="Busca contratos, obras, compras o servicios…" aria-label="Qué quieres investigar" />
+        <button type="submit">Explorar <span aria-hidden="true">↗</span></button>
       </form>
-      <div class="chips">
-        ${EJEMPLOS.map((e) => `<span class="chip" data-q="${esc(e)}">${esc(e)}</span>`).join('')}
+      <div class="chips" aria-label="Búsquedas sugeridas">
+        ${EJEMPLOS.map((e) => `<button type="button" class="chip" data-q="${esc(e)}">${esc(e)}</button>`).join('')}
       </div>
     </section>
-    <div class="kv" style="margin-top:20px;">
-      <div><span class="label">Explorar por perfil</span><br/>
-        <a href="#/entidad">Ver una entidad pública →</a><br/>
-        <a href="#/contratista">Ver un contratista →</a>
+
+    <section class="home-intro">
+      <div>
+        <span class="section-kicker">Una mirada más clara</span>
+        <h2>Investiga desde donde quieras empezar.</h2>
       </div>
-    </div>
+      <p>Información pública, organizada para que cualquier persona pueda consultarla y hacer mejores preguntas.</p>
+    </section>
+
+    <section class="home-tools" aria-label="Herramientas de investigación">
+      <a class="tool-card" href="#/buscar">
+        <span class="tool-icon" aria-hidden="true">⌕</span>
+        <h3>Explorar procesos</h3>
+        <p>Encuentra procesos de contratación por palabra clave, entidad, ubicación, modalidad o valor.</p>
+        <span class="tool-arrow">Abrir buscador ↗</span>
+      </a>
+      <a class="tool-card" href="#/entidad">
+        <span class="tool-icon" aria-hidden="true">▦</span>
+        <h3>Consultar entidades</h3>
+        <p>Revisa la actividad contractual de una entidad pública y conoce sus procesos publicados.</p>
+        <span class="tool-arrow">Ver entidades ↗</span>
+      </a>
+      <a class="tool-card" href="#/contratista">
+        <span class="tool-icon" aria-hidden="true">◎</span>
+        <h3>Consultar contratistas</h3>
+        <p>Explora contratos asociados a un proveedor y las entidades con las que ha contratado.</p>
+        <span class="tool-arrow">Ver contratistas ↗</span>
+      </a>
+    </section>
+
+    <section class="section" style="margin-top:18px;">
+      <span class="section-kicker">Transparencia ante todo</span>
+      <h2 style="margin-top:9px;">Datos para investigar, no para prejuzgar.</h2>
+      <p class="meta" style="max-width:760px;font-size:.88rem;">VIGILA presenta información pública como punto de partida para la participación ciudadana. Los datos pueden estar incompletos o cambiar; verifica siempre los documentos y registros en SECOP antes de sacar conclusiones.</p>
+      <div class="card-actions">
+        <a class="btn-link" href="#/acerca">Conoce cómo funciona VIGILA ↗</a>
+        <a class="btn-link" href="#/alertas">Ver seguimientos ↗</a>
+      </div>
+    </section>
   `;
   document.getElementById('home-search').addEventListener('submit', (e) => {
     e.preventDefault();
     const q = new FormData(e.target).get('q');
     location.hash = `#/buscar?q=${encodeURIComponent(q)}`;
   });
-  document.querySelectorAll('.chip').forEach((chip) => {
+  document.querySelectorAll('.chip[data-q]').forEach((chip) => {
     chip.addEventListener('click', () => {
       location.hash = `#/buscar?q=${encodeURIComponent(chip.dataset.q)}`;
     });
