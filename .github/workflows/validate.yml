@@ -21,7 +21,7 @@ jobs:
       - name: Check Worker syntax
         run: node --check worker/index.js
       - name: Check open data API syntax
-        run: node --check functions/api/datasets.js && node --check src/catalog.js
+        run: node --check functions/api/datasets.js && node --check functions/api/entidades.js && node --check functions/api/contratistas-lista.js && node --check functions/api/entidad.js && node --check functions/api/contratista.js && node --check functions/api/proceso.js && node --check src/catalog.js
       - name: Check theme switch and loading skeletons
         run: |
           ! grep -q 'skeleton-toggle' public/index.html
@@ -32,3 +32,8 @@ jobs:
           ! grep -q 'iconObserver' public/js/app.js
           grep -q 'MAX_DOM_RECORDS' public/js/app.js
           grep -q 'lucide@0.468.0' public/index.html
+          grep -q 'mountInfiniteFeed' public/js/app.js
+          grep -q 'Todos los datos publicados' public/js/app.js
+          ! grep -q 'dataset-select' public/js/app.js
+          grep -q '"/api/entidades"' worker/index.js
+          grep -q '"/api/contratistas"' worker/index.js
