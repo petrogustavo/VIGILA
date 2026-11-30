@@ -20,6 +20,7 @@ export const OPEN_DATASETS = {
   secop1_paa: { id: "prdx-nxyp", label: "SECOP I · Plan Anual de Adquisiciones", group: "Planeación", description: "Encabezados de planes anuales de SECOP I.", official: "https://www.datos.gov.co/d/prdx-nxyp" },
   tvec_ordenes: { id: "rgxm-mmea", label: "TVEC · Órdenes de compra consolidadas", group: "TVEC", description: "Compras por acuerdos marco en la Tienda Virtual del Estado.", official: "https://www.datos.gov.co/Estad-sticas-Nacionales/Tienda-Virtual-del-Estado-Colombiano-Consolidado/rgxm-mmea" },
   tvec_items: { id: "usqp-5nsn", label: "TVEC · Ítems de órdenes de compra", group: "TVEC", description: "Detalle de ítems relacionados con órdenes de compra.", official: "https://www.datos.gov.co/Estad-sticas-Nacionales/TVEC-Items/usqp-5nsn" },
+  secop2_cdps: { id: "a86w-fh92", label: "SECOP II · Solicitudes de CDP", group: "SECOP II", description: "Solicitudes de certificados de disponibilidad presupuestal.", official: "https://www.datos.gov.co/d/a86w-fh92" },
   integrado: { id: "rpmr-utcd", label: "SECOP integrado · Procesos con contrato", group: "Integrado", description: "Información integrada de SECOP I y II que finalizó con contrato.", official: "https://www.datos.gov.co/Estad-sticas-Nacionales/SECOP-Integrado/rpmr-utcd" }
 };
 
