@@ -183,6 +183,7 @@ window.addEventListener('hashchange', render);
 window.addEventListener('DOMContentLoaded', render);
 
 function render() {
+  updateCompareNav();
   const { route, params } = parseHash();
   if (route === '/' ) return viewHome();
   if (route === '/buscar') return viewBuscar(params);
@@ -803,7 +804,7 @@ async function viewComparar() {
       <div class="compare-label-column"><div class="compare-label-head">Dato</div>${fields.map(([label]) => `<div class="compare-label">${label}</div>`).join('')}</div>
       ${items.map(item => `
         <div class="compare-column">
-          <div class="compare-column-head"><span class="section-kicker">Proceso ${esc(item.idProceso || 'N/D')}</span><h3>${esc(item.objeto || 'No disponible')}</h3><a href="#/proceso/${encodeURIComponent(item.idProceso)}">Abrir expediente ↗</a></div>
+          <div class="compare-column-head"><span class="section-kicker">Proceso ${esc(item.idProceso || 'N/D')}</span><h3>${esc(item.objeto || 'No disponible')}</h3><a href="#/proceso/${encodeURIComponent(item.idProceso)}">Abrir expediente ↗</a><button class="btn-quiet" type="button" data-remove-compare="${esc(item.idProceso)}">Quitar</button></div>
           ${fields.map(([label,key,money]) => {
             const value = key === 'proveedorAdjudicado' ? (item.contrato?.proveedor || item[key]) : item[key];
             return `<div class="compare-value">${money ? fmtCOP(value) : esc(value || 'Sin dato')}</div>`;
@@ -813,6 +814,12 @@ async function viewComparar() {
     </div>
     <p class="source-note">La comparación organiza datos publicados; no determina por sí sola si dos contratos son equivalentes, eficientes o irregulares. Comprueba los documentos y el contexto de cada proceso.</p>
   `;
+  document.querySelectorAll('[data-remove-compare]').forEach(button => button.addEventListener('click', () => {
+    const next = readStore(STORAGE_KEYS.compare).filter(id => id !== button.dataset.removeCompare);
+    writeStore(STORAGE_KEYS.compare, next);
+    updateCompareNav();
+    viewComparar();
+  }));
 }
 
 
