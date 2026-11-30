@@ -38,9 +38,9 @@ Nunca escribas estas claves en el código ni las subas al repositorio.
 
 ## Explorador de datos abiertos
 
-La sección `#/datos` consulta registros originales de conjuntos publicados por Colombia Compra Eficiente en datos.gov.co. El catálogo integrado incluye SECOP I (procesos, histórico, proponentes, adiciones, multas/sanciones y PAA), SECOP II (procesos, contratos, proveedores, adiciones, contactos, rubros, compromisos, garantías, facturas y PAA), SECOP Integrado y TVEC (órdenes e ítems). Cada conjunto se consulta con su identificador oficial de Socrata; la interfaz muestra campos del registro, JSON original, enlace al conjunto y fecha/hora de consulta.
+La sección `#/datos` consulta registros originales de 21 conjuntos publicados por Colombia Compra Eficiente en datos.gov.co. El catálogo integrado incluye SECOP I (procesos, histórico, proponentes, adiciones, multas/sanciones y PAA), SECOP II (procesos, contratos, proveedores, adiciones, contactos, rubros, compromisos, garantías, facturas y PAA), SECOP Integrado y TVEC (órdenes e ítems). Cada conjunto se consulta con su identificador oficial de Socrata; la interfaz muestra campos del registro, JSON original, enlace al conjunto y fecha/hora de consulta.
 
-La búsqueda general usa el parámetro de texto `$q` de Socrata. Los resultados se consultan en páginas de 30 registros o mediante carga incremental al desplazarse. El portal de datos abiertos puede imponer límites de consulta y disponibilidad; VIGILA no descarga masivamente las bases ni promete que la fuente esté siempre disponible. La vista pública del expediente y sus documentos se siguen verificando en la plataforma oficial.
+La búsqueda general usa el parámetro de texto `$q` de Socrata y expone todos los campos originales del registro, además del JSON sin transformar. Los resultados se consultan en páginas de 30 registros o mediante carga incremental al desplazarse. El portal de datos abiertos puede imponer límites de consulta y disponibilidad; VIGILA no descarga masivamente las bases ni promete que la fuente esté siempre disponible. La vista pública del expediente y sus documentos se siguen verificando en la plataforma oficial.
 
 ## Funciones de la interfaz
 
