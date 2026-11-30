@@ -392,3 +392,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visibl
 @media (prefers-reduced-motion:reduce) {
   .art-orbit,.art-core,.art-tag,.art-spark,.eyebrow::before,.empty-orbit,.department-track i,.tool-card::after { animation:none !important; transition:none !important; }
 }
+
+@media print {
+  .compare-grid { min-width:0 !important; grid-template-columns:90px repeat(var(--compare-count),minmax(0,1fr)) !important; }
+  .compare-label,.compare-value { min-height:42px; padding:6px; font-size:7pt; overflow-wrap:anywhere; }
+  .compare-column-head,.compare-label-head { min-height:95px; padding:8px; }
+  .compare-column-head .btn-quiet { display:none; }
+  .compare-column-head h3 { font-size:8pt; }
+  .compare-column-head a { display:none; }
+  .insight-panel { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+}
+@media (max-width:560px) {
+  .topbar-actions { gap:6px; }
+  .theme-toggle { min-height:35px; padding:7px 9px; }
+  .topnav { padding-right:4px; }
+  .process-actions .btn-quiet { flex:1 1 auto; }
+  .results-overview { align-items:flex-start; flex-direction:column; }
+  .results-meter { width:100%; }
+}
