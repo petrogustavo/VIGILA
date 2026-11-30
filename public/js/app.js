@@ -576,6 +576,8 @@ async function viewProceso(id) {
       ` : `<p class="meta">No se encontró un enlace directo al expediente en SECOP para este registro. Puedes descargar la ficha de resumen de VIGILA, pero no hay un enlace oficial disponible para los documentos originales.</p>`}
     </section>
 
+    <div id="veeduria-case"></div>
+
     <section class="section">
       <h2>Análisis con IA</h2>
       <p class="meta">Genera una explicación en lenguaje sencillo a partir de estos mismos datos públicos. No es una acusación de irregularidad: para eso, siempre debe consultarse el documento oficial.</p>
@@ -611,6 +613,34 @@ async function viewProceso(id) {
       e.target.disabled = false;
       e.target.textContent = 'Analizar expediente';
     }
+  });
+}
+
+
+function initVeeduriaPanel(proceso) {
+  if (!proceso?.idProceso) return;
+  const key = 'vigila-case-notes-v1';
+  const all = readStore(key, {});
+  const saved = all[String(proceso.idProceso)] || { note: '', checks: {} };
+  const checks = [
+    ['documentos', 'Revisé los documentos y anexos publicados'],
+    ['planeacion', 'Contrasté el objeto con la necesidad y el PAA'],
+    ['presupuesto', 'Revisé valores, rubros y compromisos disponibles'],
+    ['ejecucion', 'Contrasté fechas y datos de ejecución publicados'],
+    ['territorio', 'Verifiqué el avance o entrega en el territorio']
+  ];
+  const host = document.getElementById('veeduria-case');
+  if (!host) return;
+  host.innerHTML = `<section class="section citizen-case"><span class="section-kicker">Herramientas de control ciudadano</span><h2>Mi revisión de veeduría</h2><p class="meta">Tus notas y lista de verificación se guardan únicamente en este navegador. No se envían a la entidad ni constituyen una denuncia.</p><div class="checklist">${checks.map(([id, label]) => `<label><input type="checkbox" data-case-check="${id}" ${saved.checks?.[id] ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div><label class="case-note-label" for="case-note">Notas y observaciones</label><textarea id="case-note" rows="5" placeholder="Registra hechos verificables, fechas, documentos consultados y preguntas pendientes…">${esc(saved.note || '')}</textarea><div class="card-actions"><button class="primary" id="save-case-note" type="button">Guardar revisión</button><span class="meta" id="case-save-status">Borrador local</span></div></section>`;
+  document.getElementById('save-case-note').addEventListener('click', () => {
+    const next = readStore(key, {});
+    next[String(proceso.idProceso)] = {
+      note: document.getElementById('case-note').value,
+      checks: Object.fromEntries(checks.map(([id]) => [id, host.querySelector('[data-case-check="' + id + '"]').checked])),
+      updatedAt: new Date().toISOString()
+    };
+    if (writeStore(key, next)) document.getElementById('case-save-status').textContent = 'Guardado en este dispositivo · ' + fmtFecha(next[String(proceso.idProceso)].updatedAt);
+    else document.getElementById('case-save-status').textContent = 'No se pudo guardar en este navegador';
   });
 }
 
